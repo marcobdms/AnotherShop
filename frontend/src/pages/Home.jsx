@@ -7,15 +7,36 @@ import { useNavigate } from 'react-router-dom'
 import { useState, useEffect, useRef } from 'react'
 import LandingCarousel from '../components/LandingCarousel'
 
+// En movil (vertical) se sirven versiones 9:16 de los dos videos.
+const MOBILE_QUERY = '(max-width: 640px)'
+
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches,
+  )
+  useEffect(() => {
+    const query = window.matchMedia(MOBILE_QUERY)
+    const onChange = () => setIsMobile(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+  return isMobile
+}
+
 // El segundo video no se descarga hasta acercarse a el, y se pausa al salir de
 // pantalla (ahorra datos y CPU: el primero ya carga con la pagina).
 function useVideoWhenVisible(videoRef, src) {
   useEffect(() => {
     const video = videoRef.current
     if (!video) return undefined
+    // Al cambiar de version (rotar el movil) se descarta la anterior.
+    if (video.getAttribute('src') && video.getAttribute('src') !== src) {
+      video.removeAttribute('src')
+      video.load()
+    }
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
-        if (!video.src) video.src = src
+        if (!video.getAttribute('src')) video.src = src
         video.play().catch(() => {})
       } else {
         video.pause()
@@ -32,7 +53,8 @@ export default function Home() {
   const [videoReady, setVideoReady] = useState(false)
   const videoRef = useRef(null)
   const video2Ref = useRef(null)
-  useVideoWhenVisible(video2Ref, '/another2.mp4')
+  const isMobile = useIsMobile()
+  useVideoWhenVisible(video2Ref, isMobile ? '/another2-m.mp4' : '/another2.mp4')
 
   // Fallback: si en 2.5s el vídeo no dispara canPlay, mostramos igualmente
   useEffect(() => {
@@ -53,7 +75,7 @@ export default function Home() {
         <video
           ref={videoRef}
           className="home-banner__video"
-          src="/another.mp4"
+          src={isMobile ? '/another-m.mp4' : '/another.mp4'}
           autoPlay
           muted
           loop

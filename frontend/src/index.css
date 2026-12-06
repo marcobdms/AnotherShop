@@ -414,10 +414,10 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
 }
 
 
-/* Pantallas verticales o casi cuadradas (moviles, tablets en vertical): el titulo
-   viene incrustado en el video (~58% del ancho), y con `cover` se recortaria.
-   Se muestra el video completo, centrado, sobre negro. */
-@media (max-aspect-ratio: 23/20) {
+/* Tablets en vertical o casi cuadradas: el titulo viene incrustado en el video
+   (~58% del ancho) y con `cover` se recortaria. Se muestra el video completo,
+   centrado, sobre negro. En movil (<=640px) se usa un video 9:16 propio. */
+@media (min-width: 641px) and (max-aspect-ratio: 23/20) {
   .home-banner {
     background: #000;
   }
@@ -505,15 +505,19 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
 .landing-carousel .product-carousel__btn--prev { left: 0.4rem; }
 .landing-carousel .product-carousel__btn--next { right: 0.4rem; }
 
-/* Movil: el escenario es 2.4 veces mas ancho que la pantalla y se ve solo su
-   parte izquierda (texto + agua). Los tres modelos quedan fuera de plano. */
+/* Movil: video 9:16 propio (parte izquierda del original con el agua
+   prolongada). Los tres modelos quedan fuera de plano. El carrusel se coloca
+   sobre el agua, en la misma zona que en escritorio. */
 @media (max-width: 640px) {
-  .home-wall2 {
-    aspect-ratio: 1000 / 1265;
+  .home-wall2__stage {
+    aspect-ratio: 720 / 1280;
   }
 
-  .home-wall2__stage {
-    width: 240%;
+  .home-wall2__carousel {
+    left: 12%;
+    top: 29%;
+    width: 50%;
+    height: 30.5%;
   }
 }
 
