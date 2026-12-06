@@ -4,6 +4,8 @@
  * Si cambias la URL del backend, solo tocas este archivo.
  */
 
+import { clearAdminSession, getAdminToken, saveAdminSession } from '../utils/adminSession'
+
 const API_URL = import.meta.env.VITE_API_URL || ''
 const IS_LOCAL = typeof window !== 'undefined' && (
   window.location.hostname === 'localhost'
@@ -17,20 +19,34 @@ const BASE       = API_ORIGIN ? `${API_ORIGIN}/api`   : '/api'
 const ADMIN_BASE = API_ORIGIN ? `${API_ORIGIN}/admin` : '/admin'
 const CRM_BASE   = API_ORIGIN ? `${API_ORIGIN}/crm`   : '/crm'
 
-// Token del backend — viene de variable de entorno, nunca lo escribe el usuario
-const ADMIN_TOKEN = import.meta.env.VITE_ADMIN_TOKEN ?? ''
+// Login de admin: lo valida el backend y devuelve un token firmado con caducidad.
+// En el bundle ya no viaja ningun secreto.
+const ADMIN_AUTH_BASE = API_ORIGIN ? `${API_ORIGIN}/admin-auth` : '/admin-auth'
 
 // ── Helpers internos ───────────────────────────────────────────────────────────
 
 function adminHeaders() {
+  const token = getAdminToken()
   return {
     'Content-Type': 'application/json',
-    'X-Admin-Token': ADMIN_TOKEN,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
+// 401 en /admin o /crm = sesion de admin caducada. Un 401 de checkout es de la
+// cuenta de cliente y no debe cerrar la sesion de admin.
+function isAdminResponse(res) {
+  try {
+    const { pathname } = new URL(res.url)
+    return /^\/(admin|crm)(\/|$)/.test(pathname) || pathname === '/admin-auth/me'
+  } catch (_) {
+    return false
   }
 }
 
 async function handleResponse(res) {
   if (!res.ok) {
+    if (res.status === 401 && isAdminResponse(res)) clearAdminSession({ expired: true })
     let detail = `Error ${res.status}`
     try {
       const body = await res.json()
@@ -76,6 +92,18 @@ export async function fetchFilters() {
 }
 
 // ── Endpoints admin ────────────────────────────────────────────────────────────
+
+/** Valida la contrasena en el backend y guarda la sesion. Devuelve el nombre de usuario. */
+export async function loginAdmin(password) {
+  const res = await fetch(`${ADMIN_AUTH_BASE}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  })
+  const data = await handleResponse(res)
+  saveAdminSession({ token: data.token, usuario: data.usuario })
+  return data.usuario
+}
 
 export async function adminFetchProducts() {
   const res = await fetch(`${ADMIN_BASE}/products`, {

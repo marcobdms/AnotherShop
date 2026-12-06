@@ -1,30 +1,19 @@
 """Endpoints protegidos del CRM interno."""
 
-import hmac
-import os
 from datetime import datetime
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from app import binance, checkout_repository as orders, conciliacion, emails
 from app import crm_repository as repository
+from app.admin_auth import verify_admin as verify_token
 from app.storage import (
     StorageConfigurationError,
     create_signed_receipt_url,
     upload_private_receipt,
 )
-
-
-ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "").strip()
-
-
-def verify_token(x_admin_token: str = Header(...)):
-    if not ADMIN_TOKEN:
-        raise HTTPException(status_code=503, detail="ADMIN_TOKEN no esta configurado")
-    if not hmac.compare_digest(x_admin_token, ADMIN_TOKEN):
-        raise HTTPException(status_code=401, detail="Token invalido")
 
 
 class ClienteIn(BaseModel):

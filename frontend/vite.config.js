@@ -11,8 +11,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     define: {
       'import.meta.env.VITE_API_URL': JSON.stringify(env.VITE_API_URL || ''),
-      'import.meta.env.VITE_CRM_URL': JSON.stringify(env.VITE_CRM_URL || ''),
-      'import.meta.env.VITE_ADMIN_TOKEN': JSON.stringify(env.VITE_ADMIN_TOKEN || env.ADMIN_TOKEN || ''),
+      'import.meta.env.VITE_CRM_URL': JSON.stringify(env.VITE_CRM_URL || env.CRM_URL || ''),
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(env.VITE_SUPABASE_URL || ''),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_KEY || env.VITE_SUPABASE_ANON_PUBLIC_KEY || ''),
     },
@@ -21,6 +20,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         '/api': backendTarget,
+        '/admin-auth': backendTarget,
         '/admin/products': backendTarget,
         '/admin/publish': backendTarget,
         '/admin/history': backendTarget,

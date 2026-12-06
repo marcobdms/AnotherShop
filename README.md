@@ -42,9 +42,16 @@ Ejemplos agnosticos:
 
 Variables clave:
 
-- `SUPABASE_DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_TOKEN` para backend.
-- `VITE_API_URL`, `VITE_LOCAL_API_URL`, `VITE_ADMIN_TOKEN`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` para frontends Vite.
+- `SUPABASE_DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_JWT_SECRET` para backend (`ADMIN_TOKEN` y `ALLOW_LEGACY_ADMIN_TOKEN` solo durante la transicion, ver abajo).
+- `VITE_API_URL`, `VITE_LOCAL_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` para frontends Vite. **Ningun secreto de admin va en los frontends.**
 - `VITE_CRM_URL` en `frontend/` para enviar `/admin/import` al CRM desplegado.
+
+## Login de admin
+
+El login lo valida el backend (`POST /admin-auth/login`, bcrypt) y devuelve una sesion firmada que caduca (`ADMIN_SESSION_HOURS`, 12 por defecto). La contrasena nunca se compara en el navegador.
+
+- Crear o cambiar contrasenas, dentro del contenedor del backend: `python -m app.admin_auth set-password <usuario>` (la pide sin mostrarla). `python -m app.admin_auth list` indica quien sigue sin proteger.
+- Migracion: `backend/sql/012_admin_login.sql` anade `password_hash`. Las contrasenas antiguas en claro se convierten a hash en su primer login correcto y se destruyen. Cuando todo funcione, ejecutar `backend/sql/013_admin_users_lockdown.sql` y poner `ALLOW_LEGACY_ADMIN_TOKEN=false`.
 
 Nota: cualquier `VITE_*` queda visible en el bundle del navegador. El CRM debe estar protegido por el proveedor de hosting o por una capa de acceso adicional.
 
@@ -78,14 +85,14 @@ Storefront en Vercel:
 - Root: `frontend`
 - Build: `npm install && npm run build`
 - Output: `dist`
-- Env: `VITE_API_URL`, `VITE_CRM_URL`, `VITE_ADMIN_TOKEN`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+- Env: `VITE_API_URL`, `VITE_CRM_URL` (sin ella `/admin` no puede redirigir al CRM), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
 
 CRM en Vercel o Coolify:
 
 - Root: `crm-frontend`
 - Build: `npm install && npm run build`
 - Output: `dist`
-- Env: `VITE_API_URL`, `VITE_ADMIN_TOKEN`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+- Env: `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
 
 ## Tareas Pendientes
 
