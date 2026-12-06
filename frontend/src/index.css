@@ -87,6 +87,22 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
   transition: background 0.3s ease;
 }
 
+/* Inicio: barra mas compacta (menos alto de logo y de relleno) */
+.nav-wrapper--glass .nav {
+  padding: 0.5rem var(--gap);
+}
+
+.nav-wrapper--glass .nav__brand--img {
+  width: 150px;
+  height: 40px;
+}
+
+.nav-wrapper--glass .nav__logo {
+  width: 200px;
+  top: -21px;
+  left: -25px;
+}
+
 .nav--glass {
   background: rgba(255, 255, 255, 0.70);
   /* Reducido de 12px→6px: la mitad del coste GPU con resultado visual similar */
@@ -398,16 +414,110 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
 }
 
 
-/* Pantallas verticales o casi cuadradas (moviles, tablets en vertical): el titulo
-   viene incrustado en el video (~58% del ancho), y con `cover` se recortaria.
-   Se muestra el video completo, centrado, sobre negro. */
-@media (max-aspect-ratio: 23/20) {
+/* Tablets en vertical o casi cuadradas: el titulo viene incrustado en el video
+   (~58% del ancho) y con `cover` se recortaria. Se muestra el video completo,
+   centrado, sobre negro. En movil (<=640px) se usa un video 9:16 propio. */
+@media (min-width: 641px) and (max-aspect-ratio: 23/20) {
   .home-banner {
     background: #000;
   }
 
   .home-banner__video {
     object-fit: contain;
+  }
+}
+
+
+/* ── Inicio: segunda seccion (video 2 + carrusel del catalogo) ── */
+.home-wall2 {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+.home-wall2__stage {
+  position: relative;
+  width: 100%;
+  /* Proporcion real del video (1920x1012, sin barras negras) */
+  aspect-ratio: 1920 / 1012;
+}
+
+.home-wall2__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Sobre el agua, a la izquierda, bajo el texto incrustado del video */
+.home-wall2__carousel {
+  position: absolute;
+  left: 5%;
+  top: 41%;
+  width: 21%;
+  height: 43%;
+}
+
+.landing-carousel.product-carousel {
+  aspect-ratio: auto;
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.landing-carousel__link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  color: var(--white);
+  text-decoration: none;
+}
+
+.landing-carousel__caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1.6rem 0.8rem 1.7rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+  font-size: var(--size-xs);
+  letter-spacing: 0.08em;
+  text-transform: capitalize;
+}
+
+.landing-carousel__price { opacity: 0.85; }
+
+/* Aqui las flechas se ven siempre en escritorio, mas pequenas */
+.landing-carousel .product-carousel__btn {
+  opacity: 1;
+  width: 28px;
+  height: 28px;
+  font-size: 0.85rem;
+}
+
+.landing-carousel .product-carousel__btn--prev { left: 0.4rem; }
+.landing-carousel .product-carousel__btn--next { right: 0.4rem; }
+
+/* Movil: video 9:16 propio (parte izquierda del original con el agua
+   prolongada). Los tres modelos quedan fuera de plano. El carrusel se coloca
+   sobre el agua, en la misma zona que en escritorio. */
+@media (max-width: 640px) {
+  .home-wall2__stage {
+    aspect-ratio: 720 / 1280;
+  }
+
+  .home-wall2__carousel {
+    left: 12%;
+    top: 29%;
+    width: 50%;
+    height: 30.5%;
   }
 }
 
