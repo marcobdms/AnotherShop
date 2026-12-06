@@ -513,11 +513,14 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
     aspect-ratio: 720 / 1280;
   }
 
+  /* Centrado (12% + 76% + 12%) y casi del alto de la foto: las fotos del
+     catalogo miden entre 960 y 1125 px de ancho en su mayoria, asi que a ~285 px
+     css siguen nitidas incluso en pantallas 3x. Proporcion ~0.71 como las fotos. */
   .home-wall2__carousel {
     left: 12%;
-    top: 29%;
-    width: 50%;
-    height: 30.5%;
+    top: 25%;
+    width: 76%;
+    height: 60%;
   }
 }
 
