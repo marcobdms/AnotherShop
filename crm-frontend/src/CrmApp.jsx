@@ -8,8 +8,9 @@ import { CrmHeader, CrmLogin, CrmSkeleton, CrmSpinner, useCrmSession } from './C
 import Dashboard from './Dashboard.jsx'
 import Pedidos from './Pedidos.jsx'
 import Ajustes from './Ajustes.jsx'
+import Instagram from './Instagram.jsx'
 
-const VIEW_PATHS = new Set(['/clientes', '/pedidos', '/dashboard', '/import', '/admin', '/admin/cambios', '/ajustes'])
+const VIEW_PATHS = new Set(['/clientes', '/pedidos', '/dashboard', '/import', '/admin', '/admin/cambios', '/ajustes', '/instagram'])
 
 function normalizePath(pathname) {
   if (pathname === '/') return '/clientes'
@@ -24,7 +25,7 @@ function viewClass(path, activePath) {
 function skeletonVariant(path) {
   if (path === '/dashboard') return 'dashboard'
   if (path === '/pedidos') return 'clients'
-  if (path === '/ajustes') return 'admin'
+  if (path === '/ajustes' || path === '/instagram') return 'admin'
   if (path === '/import') return 'import'
   if (path.startsWith('/admin')) return 'admin'
   return 'clients'
@@ -106,6 +107,10 @@ export default function CrmApp() {
 
       <section className={viewClass('/ajustes', activePath)} hidden={!isViewActive('/ajustes')}>
         <Ajustes active={isViewActive('/ajustes')} />
+      </section>
+
+      <section className={viewClass('/instagram', activePath)} hidden={!isViewActive('/instagram')}>
+        <Instagram active={isViewActive('/instagram')} usuario={usuario} />
       </section>
 
       <section className={viewClass('/dashboard', activePath)} hidden={!isViewActive('/dashboard')}>

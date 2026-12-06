@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': backendTarget,
         '/admin-auth': backendTarget,
+        '/instagram': backendTarget,
         '/admin/products': backendTarget,
         '/admin/publish': backendTarget,
         '/admin/history': backendTarget,

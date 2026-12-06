@@ -18,6 +18,7 @@ const API_ORIGIN = IS_LOCAL ? '' : API_URL
 const BASE       = API_ORIGIN ? `${API_ORIGIN}/api`   : '/api'
 const ADMIN_BASE = API_ORIGIN ? `${API_ORIGIN}/admin` : '/admin'
 const CRM_BASE   = API_ORIGIN ? `${API_ORIGIN}/crm`   : '/crm'
+const INSTAGRAM_BASE = API_ORIGIN ? `${API_ORIGIN}/instagram` : '/instagram'
 
 // Login de admin: lo valida el backend y devuelve un token firmado con caducidad.
 // En el bundle ya no viaja ningun secreto.
@@ -38,7 +39,7 @@ function adminHeaders() {
 function isAdminResponse(res) {
   try {
     const { pathname } = new URL(res.url)
-    return /^\/(admin|crm)(\/|$)/.test(pathname) || pathname === '/admin-auth/me'
+    return /^\/(admin|crm|instagram)(\/|$)/.test(pathname) || pathname === '/admin-auth/me'
   } catch (_) {
     return false
   }
@@ -423,4 +424,34 @@ export function buildWhatsAppLink(meta, producto, selectedSize = null) {
 export function buildPayPalLink(meta, producto) {
   const nota = encodeURIComponent(`${producto.nombre} — Ref. ${producto.id}`)
   return `https://paypal.me/${meta.paypal}/${producto.precio}USD?note=${nota}`
+}
+
+// ── Instagram ─────────────────────────────────────────────────────────────────
+
+export async function instagramStatus() {
+  const res = await fetch(`${INSTAGRAM_BASE}/status`, { headers: adminHeaders() })
+  return handleResponse(res)
+}
+
+export async function instagramDrafts() {
+  const res = await fetch(`${INSTAGRAM_BASE}/drafts`, { headers: adminHeaders() })
+  return handleResponse(res)
+}
+
+export async function instagramPublish(productoId, usuario = 'admin') {
+  const res = await fetch(`${INSTAGRAM_BASE}/publish`, {
+    method: 'POST',
+    headers: adminHeaders(),
+    body: JSON.stringify({ producto_id: productoId, dry_run: false, usuario }),
+  })
+  return handleResponse(res)
+}
+
+export async function instagramPublishBatch(cantidad, usuario = 'admin') {
+  const res = await fetch(`${INSTAGRAM_BASE}/publish-batch`, {
+    method: 'POST',
+    headers: adminHeaders(),
+    body: JSON.stringify({ cantidad, dry_run: false, usuario }),
+  })
+  return handleResponse(res)
 }
