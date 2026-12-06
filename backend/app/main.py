@@ -9,6 +9,7 @@ from typing import Optional
 import unicodedata
 import re
 
+from app.admin_auth import router as admin_auth_router
 from app.admin_router import router as admin_router
 from app.catalog_repository import load_catalog, load_inventory
 from app.checkout_router import router as checkout_router
@@ -31,6 +32,7 @@ app.add_middleware(
 )
 
 # ── Routers ────────────────────────────────────────────────────────────────────
+app.include_router(admin_auth_router)
 app.include_router(admin_router)
 app.include_router(crm_router)
 app.include_router(checkout_router)

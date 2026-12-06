@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
 import {
+  loginAdmin,
   crmAnularVenta,
   crmCrearAbono,
   crmCrearVenta,
@@ -17,6 +17,7 @@ import {
   formatPrice,
 } from '../api/catalog'
 import { crmPath } from '../utils/crm'
+import { ADMIN_SESSION_EXPIRED, clearAdminSession, getAdminUser } from '../utils/adminSession'
 
 const css = `
   .crm-page {
@@ -352,21 +353,11 @@ function CrmLogin({ onAuth }) {
     setLoading(true)
     setError('')
     try {
-      const { data, error: sbError } = await supabase
-        .from('admin_users')
-        .select('username')
-        .eq('password', pwd)
-        .maybeSingle()
-      if (sbError) throw new Error(sbError.message)
-      if (!data?.username) {
-        setError('Contrasena incorrecta')
-        setPwd('')
-        return
-      }
-      sessionStorage.setItem('admin_auth_user', data.username)
-      onAuth(data.username)
-    } catch (_) {
-      setError('Error de conexion. Intentalo de nuevo.')
+      onAuth(await loginAdmin(pwd))
+    } catch (err) {
+      setPwd('')
+      const message = err instanceof Error ? err.message : ''
+      setError(message && message !== 'Failed to fetch' ? message : 'Error de conexion. Intentalo de nuevo.')
     } finally {
       setLoading(false)
     }
@@ -397,7 +388,14 @@ function CrmLogin({ onAuth }) {
 }
 
 export default function Clientes() {
-  const [usuario, setUsuario] = useState(() => sessionStorage.getItem('admin_auth_user'))
+  const [usuario, setUsuario] = useState(() => getAdminUser())
+
+  // El backend devolvio 401: la sesion caduco.
+  useEffect(() => {
+    const onExpired = () => setUsuario(null)
+    window.addEventListener(ADMIN_SESSION_EXPIRED, onExpired)
+    return () => window.removeEventListener(ADMIN_SESSION_EXPIRED, onExpired)
+  }, [])
   const [clientes, setClientes] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [selected, setSelected] = useState(null)
@@ -594,7 +592,7 @@ export default function Clientes() {
           <button
             className="crm-btn"
             onClick={() => {
-              sessionStorage.removeItem('admin_auth_user')
+              clearAdminSession()
               setUsuario(null)
             }}
           >

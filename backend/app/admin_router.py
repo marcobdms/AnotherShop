@@ -1,27 +1,13 @@
 """CRUD protegido del catálogo, respaldado por Supabase/PostgreSQL."""
 
-import hmac
-import os
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app import catalog_repository as repository
+from app.admin_auth import verify_admin as verify_token
 from app.storage import StorageConfigurationError, upload_admin_image
-
-
-ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "").strip()
-
-
-def verify_token(x_admin_token: str = Header(...)):
-    if not ADMIN_TOKEN:
-        raise HTTPException(
-            status_code=503,
-            detail="ADMIN_TOKEN no está configurado en el backend",
-        )
-    if not hmac.compare_digest(x_admin_token, ADMIN_TOKEN):
-        raise HTTPException(status_code=401, detail="Token inválido")
 
 
 class ProductoAdmin(BaseModel):

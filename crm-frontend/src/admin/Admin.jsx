@@ -506,7 +506,7 @@ function AdminPanel({ active = true, catalogRevision = 0, usuario, onCatalogChan
           <div className="no-results" style={{ color: '#c0392b' }}>
             <p>Error de conexión con el servidor: {error}</p>
             <p style={{ fontSize: '0.85rem', marginTop: '0.5rem', color: 'var(--grey-400)' }}>
-              Asegúrate de que VITE_API_URL y VITE_ADMIN_TOKEN estén configurados correctamente en Vercel.
+              Asegúrate de que VITE_API_URL esté configurada en Vercel y de que tu sesión de admin siga activa.
             </p>
           </div>
         </main>

@@ -1,19 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { hasSupabaseConfig, supabase } from './lib/supabase'
-
-const SESSION_KEY = 'admin_auth_user'
+import { loginAdmin } from './api/catalog'
+import { ADMIN_SESSION_EXPIRED, clearAdminSession, getAdminUser } from './utils/adminSession'
 
 export function useCrmSession() {
-  const [usuario, setUsuario] = useState(() => sessionStorage.getItem(SESSION_KEY))
+  const [usuario, setUsuario] = useState(() => getAdminUser())
 
+  // El backend devolvio 401: la sesion caduco o se cerro en otro sitio.
+  useEffect(() => {
+    const onExpired = () => setUsuario(null)
+    window.addEventListener(ADMIN_SESSION_EXPIRED, onExpired)
+    return () => window.removeEventListener(ADMIN_SESSION_EXPIRED, onExpired)
+  }, [])
+
+  // loginAdmin ya guardo la sesion; aqui solo se refleja en el estado.
   function login(username) {
-    sessionStorage.setItem(SESSION_KEY, username)
     setUsuario(username)
   }
 
   function logout() {
-    sessionStorage.removeItem(SESSION_KEY)
+    clearAdminSession()
     setUsuario(null)
   }
 
@@ -24,40 +30,17 @@ export function CrmLogin({ onAuth }) {
   const [pwd, setPwd] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const adminToken = import.meta.env.VITE_ADMIN_TOKEN || ''
 
   async function handleSubmit() {
     if (!pwd) return
     setLoading(true)
     setError('')
     try {
-      if (adminToken) {
-        if (pwd !== adminToken) {
-          setError('Contrasena incorrecta')
-          setPwd('')
-          return
-        }
-        onAuth('admin')
-        return
-      }
-      if (!hasSupabaseConfig) {
-        setError('Falta configurar VITE_ADMIN_TOKEN')
-        return
-      }
-      const { data, error: sbError } = await supabase
-        .from('admin_users')
-        .select('username')
-        .eq('password', pwd)
-        .maybeSingle()
-      if (sbError) throw new Error(sbError.message)
-      if (!data?.username) {
-        setError('Contrasena incorrecta')
-        setPwd('')
-        return
-      }
-      onAuth(data.username)
-    } catch (_) {
-      setError('Error de conexion. Intentalo de nuevo.')
+      onAuth(await loginAdmin(pwd))
+    } catch (err) {
+      setPwd('')
+      const message = err instanceof Error ? err.message : ''
+      setError(message && message !== 'Failed to fetch' ? message : 'Error de conexion. Intentalo de nuevo.')
     } finally {
       setLoading(false)
     }

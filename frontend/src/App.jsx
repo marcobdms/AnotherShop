@@ -24,11 +24,22 @@ import TopBanner from './components/TopBanner'
 import { crmPath } from './utils/crm'
 
 function CrmRedirect({ path }) {
-  useEffect(() => {
-    window.location.replace(crmPath(path))
-  }, [path])
+  const destination = crmPath(path)
+  // Sin VITE_CRM_URL crmPath devuelve la misma ruta del sitio, y la redireccion
+  // se reiniciaba sin fin (recargas infinitas en /admin).
+  const missingCrmUrl = destination.startsWith('/')
 
-  return <main className="page-state">Redirigiendo al CRM...</main>
+  useEffect(() => {
+    if (!missingCrmUrl) window.location.replace(destination)
+  }, [destination, missingCrmUrl])
+
+  return (
+    <main className="page-state">
+      {missingCrmUrl
+        ? 'Falta configurar VITE_CRM_URL en este despliegue (URL del CRM).'
+        : 'Redirigiendo al CRM...'}
+    </main>
+  )
 }
 
 // Debe coincidir con la duración de `route-out` en index.css.
