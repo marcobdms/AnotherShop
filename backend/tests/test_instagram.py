@@ -138,3 +138,22 @@ def test_host_segun_tipo_de_token(monkeypatch):
     assert instagram._host("IGAA123") == "https://graph.instagram.com"
     monkeypatch.setenv("INSTAGRAM_GRAPH_HOST", "https://x.test/")
     assert instagram._host("EAAB123") == "https://x.test"
+
+
+def test_publish_registra_intentos_buenos_y_malos(monkeypatch):
+    registro = []
+    monkeypatch.setattr(instagram, "_log_attempt", lambda d, u, ok, det: registro.append((d["producto_id"], ok, det)))
+    draft = {"producto_id": "7", "nombre": "X", "tipo": "IMAGE"}
+
+    monkeypatch.setattr(instagram, "_publish", lambda d, u: {"producto_id": "7", "media_id": "m1", "permalink": "https://ig/p/1"})
+    instagram.publish_draft(draft, "ana")
+
+    def falla(d, u):
+        raise instagram.InstagramError("Invalid OAuth access token")
+
+    monkeypatch.setattr(instagram, "_publish", falla)
+    with pytest.raises(instagram.InstagramError):
+        instagram.publish_draft(draft, "ana")
+
+    assert registro[0][:2] == ("7", True) and registro[0][2]["permalink"] == "https://ig/p/1"
+    assert registro[1][:2] == ("7", False) and "OAuth" in registro[1][2]["error"]
