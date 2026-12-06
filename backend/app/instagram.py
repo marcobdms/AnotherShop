@@ -51,8 +51,13 @@ class InstagramError(RuntimeError):
 # ---------------------------------------------------------------- configuracion
 
 
-def _host() -> str:
-    return os.getenv("INSTAGRAM_GRAPH_HOST", "https://graph.instagram.com").rstrip("/")
+def _host(token: str = "") -> str:
+    """Los tokens de Instagram Login (IG...) van a graph.instagram.com y los de
+    Facebook Login (EAA...) a graph.facebook.com. INSTAGRAM_GRAPH_HOST manda."""
+    configured = os.getenv("INSTAGRAM_GRAPH_HOST", "").strip().rstrip("/")
+    if configured:
+        return configured
+    return "https://graph.facebook.com" if token.startswith("EAA") else "https://graph.instagram.com"
 
 
 def _version() -> str:
@@ -104,14 +109,17 @@ def get_token() -> str:
 
 def refresh_token_if_needed() -> Optional[str]:
     """Renueva el token cuando quedan pocos dias. Devuelve un aviso, o None."""
+    token = get_token()
+    if "facebook" in _host(token):
+        return None  # los tokens de Facebook Login no se renuevan con este endpoint
     stored = _stored_token()
     now = datetime.now(timezone.utc)
     if stored and stored[1] - now > timedelta(days=REFRESH_WHEN_DAYS_LEFT):
         return None
     try:
         response = httpx.get(
-            f"{_host()}/refresh_access_token",
-            params={"grant_type": "ig_refresh_token", "access_token": get_token()},
+            f"{_host(token)}/refresh_access_token",
+            params={"grant_type": "ig_refresh_token", "access_token": token},
             timeout=20,
         )
         data = response.json()
@@ -135,8 +143,9 @@ def refresh_token_if_needed() -> Optional[str]:
 
 
 def _graph(method: str, path: str, **params: Any) -> dict[str, Any]:
-    params["access_token"] = get_token()
-    url = f"{_host()}/{_version()}/{path.lstrip('/')}"
+    token = get_token()
+    params["access_token"] = token
+    url = f"{_host(token)}/{_version()}/{path.lstrip('/')}"
     try:
         response = httpx.request(
             method, url, params=params if method == "GET" else None,
@@ -152,13 +161,15 @@ def _graph(method: str, path: str, **params: Any) -> dict[str, Any]:
 
 
 def account_status() -> dict[str, Any]:
-    me = _graph("GET", "me", fields="user_id,username,account_type")
-    limit = _graph("GET", f"{_user_id()}/content_publishing_limit", fields="quota_usage,config")
+    uid = _user_id()
+    # Funciona con ambos tipos de token: si el token no tiene acceso a esa cuenta, falla aqui.
+    me = _graph("GET", uid, fields="username")
+    limit = _graph("GET", f"{uid}/content_publishing_limit", fields="quota_usage,config")
     quota = (limit.get("data") or [{}])[0]
     return {
         "username": me.get("username"),
-        "account_type": me.get("account_type"),
-        "id_coincide": str(me.get("user_id", me.get("id"))) == _user_id(),
+        "account_type": "profesional",
+        "id_coincide": True,
         "publicaciones_24h": quota.get("quota_usage"),
         "limite_24h": (quota.get("config") or {}).get("quota_total"),
     }
@@ -198,8 +209,29 @@ def _already_published() -> dict[str, dict[str, Any]]:
         return {r.producto_id: {"media_id": r.media_id, "permalink": r.permalink} for r in rows}
 
 
-def build_drafts(api_base: str) -> dict[str, Any]:
+def _catalog_products() -> list[dict[str, Any]]:
+    """Productos con el stock por talla y los colores sumados de sus variantes.
+
+    `load_catalog()` no trae el inventario: aqui se une, igual que hace la API
+    publica, pero con una sola entrada por producto (un post por producto).
+    """
     products = repository.load_catalog()["productos"]
+    inventory = repository.load_inventory()
+    merged = []
+    for p in products:
+        stock: dict[str, int] = {}
+        colors: list[str] = []
+        for variant in (inventory.get(str(p["id"])) or {}).get("variantes", []):
+            if variant.get("color"):
+                colors.append(str(variant["color"]))
+            for size, qty in (variant.get("tallas") or {}).items():
+                stock[size] = stock.get(size, 0) + int(qty or 0)
+        merged.append({**p, "variante_tallas": stock, "variante_color": " / ".join(colors) or None})
+    return merged
+
+
+def build_drafts(api_base: str) -> dict[str, Any]:
+    products = _catalog_products()
     published = _already_published()
     drafts, omitidos = [], []
     for p in products:

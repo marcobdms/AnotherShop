@@ -31,7 +31,14 @@ def catalogo(monkeypatch):
         _producto("4", stock={}),
         _producto("5", imagenes=()),
     ]
-    monkeypatch.setattr(instagram.repository, "load_catalog", lambda: {"productos": productos})
+    # load_catalog() real no trae stock: el inventario va aparte, como en produccion.
+    crudos = [{k: v for k, v in p.items() if k not in ("variante_tallas", "variante_color")} for p in productos]
+    inventario = {
+        p["id"]: {"variantes": [{"color": p["variante_color"], "hex": "#000", "tallas": p["variante_tallas"]}]}
+        for p in productos if p["variante_tallas"]
+    }
+    monkeypatch.setattr(instagram.repository, "load_catalog", lambda: {"productos": crudos})
+    monkeypatch.setattr(instagram.repository, "load_inventory", lambda: inventario)
     monkeypatch.setattr(instagram, "_already_published", lambda: {"2": {"media_id": "m", "permalink": "p"}})
     monkeypatch.setenv("SITE_URL", "https://tienda.test")
     monkeypatch.delenv("INSTAGRAM_HASHTAGS", raising=False)
@@ -109,3 +116,25 @@ def test_imagenes_publicas_y_resto_protegido(catalogo):
     assert c.get("/instagram/drafts").status_code == 401
     assert c.post("/instagram/publish", json={"producto_id": "1", "dry_run": False}).status_code == 401
     assert c.get("/instagram/status").status_code == 401
+
+
+def test_colores_y_tallas_se_suman_entre_variantes(monkeypatch):
+    prod = {"id": "9", "ref": "R9", "nombre": "CAMISA", "precio": 20, "tallas": ["S", "M"], "disponible": True,
+            "imagen": "u", "imagenes": ["u"]}
+    inv = {"9": {"variantes": [
+        {"color": "Azul", "tallas": {"S": 1, "M": 0}},
+        {"color": "Negro", "tallas": {"S": 2, "M": 3}},
+    ]}}
+    monkeypatch.setattr(instagram.repository, "load_catalog", lambda: {"productos": [prod]})
+    monkeypatch.setattr(instagram.repository, "load_inventory", lambda: inv)
+    (merged,) = instagram._catalog_products()
+    assert merged["variante_tallas"] == {"S": 3, "M": 3}
+    assert merged["variante_color"] == "Azul / Negro"
+
+
+def test_host_segun_tipo_de_token(monkeypatch):
+    monkeypatch.delenv("INSTAGRAM_GRAPH_HOST", raising=False)
+    assert instagram._host("EAAB123") == "https://graph.facebook.com"
+    assert instagram._host("IGAA123") == "https://graph.instagram.com"
+    monkeypatch.setenv("INSTAGRAM_GRAPH_HOST", "https://x.test/")
+    assert instagram._host("EAAB123") == "https://x.test"
