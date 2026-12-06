@@ -21,6 +21,7 @@ Variables de entorno:
 from __future__ import annotations
 
 import io
+import json
 import os
 import time
 from datetime import datetime, timedelta, timezone
@@ -346,7 +347,32 @@ def _wait_ready(container_id: str) -> None:
     raise InstagramError("Instagram tardo demasiado en procesar el contenido")
 
 
+def _log_attempt(draft: dict[str, Any], usuario: str, ok: bool, detalle: dict[str, Any]) -> None:
+    """Deja constancia de cada intento (bueno o malo). Nunca debe romper la publicacion."""
+    try:
+        with get_engine().begin() as conn:
+            conn.execute(
+                text(
+                    "insert into public.instagram_log (producto_id, nombre, ok, usuario, detalle) "
+                    "values (:p, :n, :ok, :u, cast(:d as jsonb))"
+                ),
+                {"p": draft["producto_id"], "n": draft["nombre"], "ok": ok, "u": usuario, "d": json.dumps(detalle)},
+            )
+    except Exception:
+        pass
+
+
 def publish_draft(draft: dict[str, Any], usuario: str) -> dict[str, Any]:
+    try:
+        result = _publish(draft, usuario)
+    except InstagramError as exc:
+        _log_attempt(draft, usuario, False, {"error": str(exc), "tipo": draft["tipo"]})
+        raise
+    _log_attempt(draft, usuario, True, {"media_id": result["media_id"], "permalink": result["permalink"], "tipo": draft["tipo"]})
+    return result
+
+
+def _publish(draft: dict[str, Any], usuario: str) -> dict[str, Any]:
     uid = _user_id()
     if draft["tipo"] == "IMAGE":
         container = _graph("POST", f"{uid}/media", image_url=draft["imagenes"][0], caption=draft["caption"])["id"]
@@ -418,6 +444,23 @@ def instagram_status():
 @router.get("/drafts", dependencies=protected, summary="Posts preparados a partir del catalogo")
 def instagram_drafts(request: Request):
     return _guard(lambda: build_drafts(_public_api_url(request)))
+
+
+@router.get("/history", dependencies=protected, summary="Ultimos intentos de publicacion (buenos y malos)")
+def instagram_history(limit: int = 100):
+    limit = max(1, min(limit, 500))
+    with get_engine().begin() as conn:
+        rows = conn.execute(
+            text(
+                "select id, creado_en, producto_id, nombre, ok, usuario, detalle "
+                "from public.instagram_log order by id desc limit :n"
+            ),
+            {"n": limit},
+        ).mappings().all()
+    return [
+        {**dict(r), "creado_en": r["creado_en"].isoformat(), "detalle": r["detalle"] or {}}
+        for r in rows
+    ]
 
 
 @router.post("/publish", dependencies=protected, summary="Publica (o simula) un producto")

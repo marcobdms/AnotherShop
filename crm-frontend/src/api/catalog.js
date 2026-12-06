@@ -438,6 +438,11 @@ export async function instagramDrafts() {
   return handleResponse(res)
 }
 
+export async function instagramHistory(limit = 100) {
+  const res = await fetch(`${INSTAGRAM_BASE}/history?limit=${limit}`, { headers: adminHeaders() })
+  return handleResponse(res)
+}
+
 export async function instagramPublish(productoId, usuario = 'admin') {
   const res = await fetch(`${INSTAGRAM_BASE}/publish`, {
     method: 'POST',

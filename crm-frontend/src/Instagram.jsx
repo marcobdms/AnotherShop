@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   instagramDrafts,
+  instagramHistory,
   instagramPublish,
   instagramPublishBatch,
   instagramStatus,
@@ -33,6 +34,24 @@ const css = `
   .ig-done { color: #15803d; }
   .ig-skip summary { cursor: pointer; font-size: 0.78rem; color: var(--grey-600); margin-top: 1rem; }
   .ig-skip li { font-size: 0.75rem; color: var(--grey-600); margin: 0.2rem 0; }
+  .ig-hist-btn.bad { color: #b91c1c; border-color: #b91c1c; }
+  .ig-modal { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  .ig-modal__box { background: var(--white); width: min(42rem, 100%); max-height: 85vh; display: flex; flex-direction: column; }
+  .ig-modal__head { display: flex; align-items: center; justify-content: space-between;
+    padding: 0.85rem 1rem; border-bottom: 1px solid var(--grey-200); }
+  .ig-modal__head h3 { margin: 0; font-size: 0.9rem; font-weight: 600; }
+  .ig-modal__body { overflow: auto; padding: 0.5rem 1rem 1rem; }
+  .ig-row { border-bottom: 1px solid var(--grey-200); padding: 0.55rem 0; }
+  .ig-row__top { display: flex; align-items: center; gap: 0.6rem; width: 100%; background: none; border: 0;
+    padding: 0; font: inherit; font-size: 0.8rem; text-align: left; cursor: pointer; color: inherit; }
+  .ig-row__mark { width: 1.1rem; font-weight: 700; flex: none; }
+  .ig-row__mark.ok { color: #15803d; }
+  .ig-row__mark.bad { color: #b91c1c; }
+  .ig-row__name { flex: 1 1 auto; }
+  .ig-row__date { color: var(--grey-400); font-size: 0.72rem; flex: none; }
+  .ig-row__detail { margin: 0.45rem 0 0 1.7rem; font-size: 0.75rem; color: var(--grey-600); line-height: 1.5; word-break: break-word; }
+  .ig-row__detail.bad { color: #b91c1c; }
   @media (max-width: 40rem) { .ig-card { grid-template-columns: 4.5rem 1fr; } .ig-card img { width: 4.5rem; } }
 `
 
@@ -44,6 +63,9 @@ export default function Instagram({ active, usuario }) {
   const [cantidad, setCantidad] = useState(3)
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
+  const [historial, setHistorial] = useState([])
+  const [verHistorial, setVerHistorial] = useState(false)
+  const [abierto, setAbierto] = useState(null)
 
   const cargar = useCallback(() => {
     setError('')
@@ -53,9 +75,18 @@ export default function Instagram({ active, usuario }) {
       .finally(() => setCargando(false))
   }, [])
 
+  const cargarHistorial = useCallback(() => {
+    return instagramHistory()
+      .then(setHistorial)
+      .catch(() => {})
+  }, [])
+
   useEffect(() => {
-    if (active && !data) cargar()
-  }, [active, data, cargar])
+    if (active && !data) {
+      cargar()
+      cargarHistorial()
+    }
+  }, [active, data, cargar, cargarHistorial])
 
   if (!active) return null
 
@@ -80,8 +111,10 @@ export default function Instagram({ active, usuario }) {
       await instagramPublish(draft.producto_id, usuario)
       setOk(`Publicado: ${draft.nombre}`)
       await cargar()
+      cargarHistorial()
     } catch (err) {
       setError(err.message)
+      cargarHistorial()
     } finally {
       setOcupado(false)
     }
@@ -99,6 +132,7 @@ export default function Instagram({ active, usuario }) {
       if (fallo) setError(`Se detuvo en el producto ${fallo.producto_id}: ${fallo.error}`)
       if (r.aviso) setError(prev => prev || r.aviso)
       await cargar()
+      cargarHistorial()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -107,6 +141,8 @@ export default function Instagram({ active, usuario }) {
   }
 
   const pendientes = data?.borradores.filter(d => !d.publicado).length ?? 0
+  const errores = historial.filter(h => !h.ok).length
+  const ultimoFallo = historial.length > 0 && !historial[0].ok
 
   return (
     <div className="ig-wrap">
@@ -119,6 +155,12 @@ export default function Instagram({ active, usuario }) {
 
       <div className="ig-bar">
         <button className="crm-btn" onClick={comprobar} disabled={ocupado}>Comprobar conexion</button>
+        <button
+          className={`crm-btn ig-hist-btn${ultimoFallo ? ' bad' : ''}`}
+          onClick={() => { setVerHistorial(true); cargarHistorial() }}
+        >
+          {ultimoFallo ? '✗ ' : ''}Historial ({historial.length}{errores ? `, ${errores} con error` : ''})
+        </button>
         <select value={cantidad} onChange={e => setCantidad(e.target.value)} disabled={ocupado}>
           {[1, 3, 5].map(n => <option key={n} value={n}>{n} a la vez</option>)}
         </select>
@@ -155,6 +197,43 @@ export default function Instagram({ active, usuario }) {
           </div>
         </div>
       ))}
+
+      {verHistorial && (
+        <div className="ig-modal" onClick={() => setVerHistorial(false)}>
+          <div className="ig-modal__box" onClick={e => e.stopPropagation()}>
+            <div className="ig-modal__head">
+              <h3>Historial de publicaciones</h3>
+              <button className="crm-btn" onClick={() => setVerHistorial(false)}>Cerrar</button>
+            </div>
+            <div className="ig-modal__body">
+              {historial.length === 0 && <p className="ig-sub">Todavia no hay intentos.</p>}
+              {historial.map(h => (
+                <div className="ig-row" key={h.id}>
+                  <button className="ig-row__top" onClick={() => setAbierto(abierto === h.id ? null : h.id)}>
+                    <span className={`ig-row__mark ${h.ok ? 'ok' : 'bad'}`}>{h.ok ? '✓' : '✗'}</span>
+                    <span className="ig-row__name">{h.nombre || h.producto_id}</span>
+                    <span className="ig-row__date">{new Date(h.creado_en).toLocaleString('es-ES')}</span>
+                  </button>
+                  {abierto === h.id && (
+                    <div className={`ig-row__detail${h.ok ? '' : ' bad'}`}>
+                      {h.ok ? (
+                        <>
+                          Publicado por {h.usuario || 'admin'}.{' '}
+                          {h.detalle?.permalink && (
+                            <a href={h.detalle.permalink} target="_blank" rel="noreferrer">Ver en Instagram</a>
+                          )}
+                        </>
+                      ) : (
+                        <>No se publico ({h.usuario || 'admin'}): {h.detalle?.error || 'error desconocido'}</>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {data?.omitidos?.length > 0 && (
         <details className="ig-skip">
