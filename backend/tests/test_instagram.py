@@ -51,6 +51,7 @@ def test_borradores_y_omitidos(catalogo):
     data = instagram.build_drafts(BASE)
     ids = {d["producto_id"]: d for d in data["borradores"]}
     assert set(ids) == {"1", "2"}
+    assert ids["1"]["miniatura"] == "https://img/a.jpg"
     assert ids["1"]["tipo"] == "IMAGE" and ids["2"]["tipo"] == "CAROUSEL"
     assert ids["2"]["publicado"] is True and ids["1"]["publicado"] is False
     assert ids["2"]["imagenes"] == [f"{BASE}/instagram/img/2/0.jpg", f"{BASE}/instagram/img/2/1.jpg"]

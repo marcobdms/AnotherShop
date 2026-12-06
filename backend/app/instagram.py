@@ -223,6 +223,7 @@ def build_drafts(api_base: str) -> dict[str, Any]:
             "ref": p.get("ref"),
             "nombre": p["nombre"],
             "tipo": "CAROUSEL" if len(images) > 1 else "IMAGE",
+            "miniatura": images[0],
             "imagenes": [f"{api_base}/instagram/img/{pid}/{i}.jpg" for i in range(len(images))],
             "caption": build_caption(p, tallas),
             "publicado": pid in published,

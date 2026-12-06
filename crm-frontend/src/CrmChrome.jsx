@@ -111,6 +111,12 @@ export function CrmHeader({ onLogout, extra }) {
           Admin
         </NavLink>
         <NavLink
+          to="/instagram"
+          className={({ isActive }) => `crm-nav-link${isActive ? ' active' : ''}`}
+        >
+          Instagram
+        </NavLink>
+        <NavLink
           to="/ajustes"
           className={({ isActive }) => `crm-nav-link${isActive ? ' active' : ''}`}
         >
