@@ -197,10 +197,20 @@ def _upgrade_plaintext(username: str, old_plain: str, new_hash: str) -> None:
 
 
 def _set_hash(username: str, new_hash: str) -> bool:
+    """Cambia el hash y, si la fila aun guardaba la contrasena en claro, la destruye."""
     with _engine().begin() as conn:
         result = conn.execute(
-            text("update public.admin_users set password_hash = :h where username = :u"),
-            {"h": new_hash, "u": username},
+            text(
+                "update public.admin_users set password_hash = :h, "
+                "password = case when password like :prefix then password else :scrub end "
+                "where username = :u"
+            ),
+            {
+                "h": new_hash,
+                "u": username,
+                "prefix": f"{SCRUBBED_PREFIX}%",
+                "scrub": f"{SCRUBBED_PREFIX}{secrets.token_hex(16)}",
+            },
         )
     return result.rowcount > 0
 
