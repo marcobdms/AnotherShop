@@ -87,15 +87,18 @@ export default function Home() {
         {/* Overlay oscuro sutil */}
         <div className="home-banner__overlay" />
 
-        {/* Contenido sobre el vídeo */}
-        <div className="home-banner__content">
-          {/* Desktop: una línea / Mobile: una palabra por línea */}
+        {/* Titulo y subtitulo centrados sobre el video (replica el que llevaba incrustado) */}
+        <div className="home-banner__heading">
           <h1 className="home-banner__title">
-            <span className="home-banner__word">ANOTHER</span>
-            <span className="home-banner__word">NPC</span>
+            <span className="home-banner__word">ANOTHER</span>{' '}
+            <span className="home-banner__word">NPC</span>{' '}
             <span className="home-banner__word">SHOP</span>
           </h1>
+          <p className="home-banner__subtitle">Christmas Collection</p>
+        </div>
 
+        {/* Contenido sobre el vídeo */}
+        <div className="home-banner__content">
           <a
             href="/catalogo"
             className="home-banner__cta"
