@@ -3,7 +3,7 @@
   "short_name": "Another Shop",
   "icons": [
     {
-      "src": "/another-shop-icon.png",
+      "src": "/another-shop-icon-navidad.png",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any maskable"
