@@ -101,13 +101,9 @@ export default function Nav({ marca = 'ANOTHER NPC SHOP', user = null, isHome = 
   return (
     <div className={`nav-wrapper ${isHome ? 'nav-wrapper--glass' : ''} ${isCatalog ? 'nav-wrapper--catalog' : ''}`} ref={menuRef}>
       <nav className={`nav ${isHome ? 'nav--glass' : ''} ${isCatalog ? 'nav--catalog' : ''}`}>
-        {/* Logo imagen */}
-        <NavLink to="/" className="nav__brand nav__brand--img">
-          <img
-            src="/logo.png"
-            alt="Another NPC Shop"
-            className="nav__logo"
-          />
+        {/* Marca en texto (misma tipografia que el titulo de la landing) */}
+        <NavLink to="/" className="nav__brand nav__brand--img" aria-label="Another NPC Shop">
+          <span className="nav__wordmark">ANOTHER NPC SHOP</span>
         </NavLink>
 
         {isCatalog && (

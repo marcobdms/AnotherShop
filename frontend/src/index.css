@@ -97,17 +97,11 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
   height: 40px;
 }
 
-.nav-wrapper--glass .nav__logo {
-  width: 200px;
-  top: -21px;
-  left: -25px;
-}
-
 .nav--glass {
-  background: rgba(255, 255, 255, 0.70);
-  /* Reducido de 12px→6px: la mitad del coste GPU con resultado visual similar */
-  backdrop-filter: blur(6px) saturate(1.4);
-  -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  /* Sin backdrop-filter: desenfocar un video en reproduccion detras de una
+     barra fija obliga a rehacer el blur en cada frame (era ~25 % del coste de
+     dibujado al hacer scroll). Un blanco algo mas opaco da el mismo aspecto. */
+  background: rgba(255, 255, 255, 0.80);
   border-bottom: 1px solid rgba(255, 255, 255, 0.3);
 }
 
@@ -127,13 +121,27 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
   display: block;
 }
 
-.nav__logo {
+/* Marca en texto: ocupa justo la ventana del logo anterior (misma anchura y
+   alto), asi el navbar no cambia de tamano. El cuerpo escala con el ancho de
+   la ventana (cqw), por lo que encaja igual en escritorio, movil e inicio. */
+.nav__brand--img {
+  container-type: inline-size;
+}
+
+.nav__wordmark {
   position: absolute;
-  width: 280px;
-  top: -30px;          /* Más negativo para empujar la imagen hacia arriba */
-  left: -35px;
-  height: auto;
-  display: block;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  font-family: 'DM Sans', var(--font);
+  font-weight: 700;
+  font-size: 9.4cqw;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--black);
+  opacity: 0.92;
 }
 
 /* Desktop links */
@@ -256,10 +264,11 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
 .home-banner {
   position: relative;
   width: 100%;
-  /* 100dvh se ajusta al viewport visible real en móvil (sin hueco blanco abajo).
-     100vh como fallback para navegadores que no soportan dvh. */
+  /* 100svh (viewport "pequeno") no cambia al esconderse/mostrarse la barra del
+     navegador movil: con dvh el banner se redimensionaba en pleno scroll y
+     obligaba a recalcular el layout y el video. 100vh como fallback. */
   height: 100vh;
-  height: 100dvh;
+  height: 100svh;
   overflow: hidden;
   /* Fondo del design system mientras carga (gris claro) */
   background: var(--grey-100);
@@ -380,9 +389,7 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
   color: var(--white);
   border: 1px solid rgba(255, 255, 255, 0.7);
   /* Ligeramente más opaco para compensar la reducción del blur */
-  background: rgba(255, 255, 255, 0.12);
-  /* Reducido de 6px→3px: imperceptible visualmente pero con la mitad del coste */
-  backdrop-filter: blur(3px);
+  background: rgba(255, 255, 255, 0.16);
   transition: background var(--transition), border-color var(--transition), color var(--transition);
   text-decoration: none;
   cursor: pointer;
@@ -397,8 +404,8 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
 @media (max-width: 640px) {
   .home-banner {
     /* Nav es fixed en Home, no ocupa espacio → el banner debe ser el 100% del viewport */
-    height: 100svh;   /* fallback iOS Safari */
-    height: 100dvh;   /* dinámico: se adapta mostrando/ocultando la barra del navegador */
+    height: 100vh;    /* fallback */
+    height: 100svh;   /* estable: no cambia con la barra del navegador */
   }
 
   .home-banner__video {
@@ -479,14 +486,14 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
   width: 100%;
   height: 100%;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-  /* La card deja traslucir un poco el agua para integrarse con el video... */
-  background: rgba(238, 238, 238, 0.92);
+  background: transparent;
 }
 
-/* ...y la foto se fusiona con el fondo (multiply): el gris de la foto toma el
-   tono del agua mientras la prenda conserva su color. */
+/* La card deja traslucir un poco el agua para integrarse con el video. Se hace
+   con opacidad simple: `mix-blend-mode` sobre un <video> obliga a recomponer
+   la zona en cada frame y entrecortaba el scroll. */
 .landing-carousel .product-carousel__img {
-  mix-blend-mode: multiply;
+  opacity: 0.93;
 }
 
 .landing-carousel__link {
@@ -1700,11 +1707,6 @@ button.size-tag--selected, button.size-tag--selected:hover {
   .nav__brand--img {
     width: 170px;
     height: 46px;
-  }
-  .nav__logo {
-    width: 230px;
-    top: -24px;
-    left: -29px;
   }
 }
 

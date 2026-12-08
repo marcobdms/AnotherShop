@@ -23,9 +23,30 @@ function useIsMobile() {
   return isMobile
 }
 
-// El segundo video no se descarga hasta acercarse a el, y se pausa al salir de
-// pantalla (ahorra datos y CPU: el primero ya carga con la pagina).
-function useVideoWhenVisible(videoRef, src) {
+const VISIBLE_THRESHOLD = 0.02
+
+// Un video solo se reproduce (y se decodifica) mientras esta en pantalla. Antes
+// el primero seguia decodificando 1080p al hacer scroll hacia el segundo, y los
+// dos corrian a la vez: eso es lo que entrecortaba el scroll.
+function usePlayOnlyWhenVisible(videoRef) {
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return undefined
+    // threshold > 0: un video que solo "toca" el borde de la pantalla no cuenta.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) video.play().catch(() => {})
+      else video.pause()
+    }, { threshold: VISIBLE_THRESHOLD })
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [videoRef])
+}
+
+// El segundo video se descarga en segundo plano cuando el primero ya esta
+// listo (para que no haya tirones al llegar a el ni compita con el primero por
+// ancho de banda), pero solo se reproduce mientras esta en pantalla. Con el
+// ahorro de datos activo se descarga unicamente al acercarse.
+function useDeferredVideo(videoRef, src, enabled) {
   useEffect(() => {
     const video = videoRef.current
     if (!video) return undefined
@@ -34,17 +55,33 @@ function useVideoWhenVisible(videoRef, src) {
       video.removeAttribute('src')
       video.load()
     }
-    const observer = new IntersectionObserver(([entry]) => {
+    const saveData = navigator.connection?.saveData === true
+    const attach = () => {
+      if (video.getAttribute('src')) return
+      video.preload = 'auto'
+      video.src = src
+    }
+    if (enabled && !saveData) attach()
+    // Reproducir/pausar: solo con el video realmente en pantalla.
+    const playObserver = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
-        if (!video.getAttribute('src')) video.src = src
+        attach()
         video.play().catch(() => {})
       } else {
         video.pause()
       }
+    }, { threshold: VISIBLE_THRESHOLD })
+    // Con ahorro de datos: descargar solo al acercarse.
+    const nearObserver = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) attach()
     }, { rootMargin: '300px 0px' })
-    observer.observe(video)
-    return () => observer.disconnect()
-  }, [videoRef, src])
+    playObserver.observe(video)
+    nearObserver.observe(video)
+    return () => {
+      playObserver.disconnect()
+      nearObserver.disconnect()
+    }
+  }, [videoRef, src, enabled])
 }
 
 export default function Home() {
@@ -54,7 +91,16 @@ export default function Home() {
   const videoRef = useRef(null)
   const video2Ref = useRef(null)
   const isMobile = useIsMobile()
-  useVideoWhenVisible(video2Ref, isMobile ? '/another2-m.mp4' : '/another2.mp4')
+  const [preloadVideo2, setPreloadVideo2] = useState(false)
+  usePlayOnlyWhenVisible(videoRef)
+  useDeferredVideo(video2Ref, isMobile ? '/another2-m.mp4' : '/another2.mp4', preloadVideo2)
+
+  // Cuando el primer video ya esta listo, se empieza a bajar el segundo.
+  useEffect(() => {
+    if (!videoReady) return undefined
+    const timeout = setTimeout(() => setPreloadVideo2(true), 1500)
+    return () => clearTimeout(timeout)
+  }, [videoReady])
 
   // Fallback: si en 2.5s el vídeo no dispara canPlay, mostramos igualmente
   useEffect(() => {

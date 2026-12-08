@@ -1,7 +1,8 @@
 .top-banner {
   width: 100%;
   overflow: hidden;
-  background: #030303;
+  /* Rojo navideno */
+  background: #b5121b;
   color: #ffffff;
   border: 0;
   white-space: nowrap;
