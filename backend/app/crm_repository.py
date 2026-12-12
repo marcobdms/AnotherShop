@@ -37,6 +37,7 @@ from sqlalchemy.engine import Connection
 
 from app.catalog_repository import inventario, productos, variantes
 from app.database import get_engine
+from app.drops import drop_activo
 
 
 metadata = MetaData(schema="crm")
@@ -66,6 +67,7 @@ ventas = Table(
     Column("creada_en", DateTime(timezone=True), nullable=False),
     Column("anulada_en", DateTime(timezone=True)),
     Column("motivo_anulacion", Text, nullable=False),
+    Column("drop_nombre", Text, nullable=False),
 )
 
 venta_items = Table(
@@ -99,6 +101,7 @@ abonos = Table(
     Column("usuario", Text, nullable=False),
     Column("nota", Text, nullable=False),
     Column("creado_en", DateTime(timezone=True), nullable=False),
+    Column("drop_nombre", Text, nullable=False),
     schema="crm",
 )
 
@@ -125,6 +128,20 @@ comprobantes_cliente = Table(
     Column("usuario", Text, nullable=False),
     Column("creado_en", DateTime(timezone=True), nullable=False),
 )
+
+
+def _drop(value: Optional[str] = None) -> str:
+    """Drop sobre el que se calcula. Sin valor explicito, el drop activo."""
+    return (value or "").strip() or drop_activo()
+
+
+def _sales_in_drop(value: Optional[str] = None):
+    """Filtro de ventas del drop pedido. Los demas drops estan archivados."""
+    return ventas.c.drop_nombre == _drop(value)
+
+
+def _payments_in_drop(value: Optional[str] = None):
+    return abonos.c.drop_nombre == _drop(value)
 
 
 def _usd_payments():
@@ -160,18 +177,26 @@ def _row_dict(row: Any) -> dict[str, Any]:
     return dict(data)
 
 
-def _client_balance_rows(connection: Connection) -> dict[str, dict[str, float]]:
+def _client_balance_rows(
+    connection: Connection,
+    drop: Optional[str] = None,
+) -> dict[str, dict[str, float]]:
+    """Comprado, abonado y deuda de cada cliente DENTRO de un drop.
+
+    Sin el filtro por drop, la deuda del Drop 1 (cobrada en mano y nunca
+    registrada) seguia apareciendo como deuda viva del Drop 2.
+    """
     sales = dict(
         connection.execute(
             select(ventas.c.cliente_id, func.coalesce(func.sum(ventas.c.total), 0))
-            .where(ventas.c.estado == "activa")
+            .where(ventas.c.estado == "activa", _sales_in_drop(drop))
             .group_by(ventas.c.cliente_id)
         ).all()
     )
     payments = dict(
         connection.execute(
             select(abonos.c.cliente_id, func.coalesce(func.sum(_usd_amount()), 0))
-            .where(_usd_payments())
+            .where(_usd_payments(), _payments_in_drop(drop))
             .group_by(abonos.c.cliente_id)
         ).all()
     )
@@ -728,7 +753,11 @@ def _ensure_client(connection: Connection, client_id: str) -> None:
         raise ValueError("Cliente no encontrado")
 
 
-def _sale_payment_map(connection: Connection, sale_ids: Iterable[str]) -> dict[str, float]:
+def _sale_payment_map(
+    connection: Connection,
+    sale_ids: Iterable[str],
+    drop: Optional[str] = None,
+) -> dict[str, float]:
     ids = list(sale_ids)
     if not ids:
         return {}
@@ -748,6 +777,7 @@ def _sale_payment_map(connection: Connection, sale_ids: Iterable[str]) -> dict[s
             .where(
                 abono_asignaciones.c.venta_id.in_(ids),
                 _usd_payments(),
+                _payments_in_drop(drop),
             )
             .group_by(abono_asignaciones.c.venta_id)
         )
@@ -769,6 +799,7 @@ def _sale_out(row: Any, items: list[dict[str, Any]], paid: float = 0) -> dict[st
         "creada_en": data["creada_en"].isoformat() if data.get("creada_en") else "",
         "anulada_en": data["anulada_en"].isoformat() if data.get("anulada_en") else None,
         "motivo_anulacion": data["motivo_anulacion"] or "",
+        "drop": data.get("drop_nombre") or "",
         "items": items,
     }
 
@@ -792,15 +823,16 @@ def _item_out(row: Any) -> dict[str, Any]:
     }
 
 
-def list_client_sales(client_id: str) -> list[dict[str, Any]]:
+def list_client_sales(client_id: str, drop: Optional[str] = None) -> list[dict[str, Any]]:
+    """Compras del cliente en un drop (por defecto, el activo)."""
     with get_engine().connect() as connection:
         sale_rows = connection.execute(
             select(ventas)
-            .where(ventas.c.cliente_id == client_id)
+            .where(ventas.c.cliente_id == client_id, _sales_in_drop(drop))
             .order_by(ventas.c.creada_en.desc())
         ).all()
         sale_ids = [str(row.id) for row in sale_rows]
-        paid = _sale_payment_map(connection, sale_ids)
+        paid = _sale_payment_map(connection, sale_ids, drop)
         item_rows = connection.execute(
             select(venta_items).where(venta_items.c.venta_id.in_(sale_ids))
         ).all() if sale_ids else []
@@ -955,6 +987,7 @@ def create_sale_tx(
             nota=nota or "",
             creada_en=now,
             motivo_anulacion="",
+            drop_nombre=drop_activo(),
         )
         .returning(ventas)
     ).first()
@@ -1023,7 +1056,15 @@ def cancel_sale(sale_id: str, motivo: str = "") -> Optional[dict[str, Any]]:
         return _sale_out(sale_row, [_item_out(row) for row in item_rows], paid)
 
 
-def _allocate_payment(connection: Connection, client_id: str, payment_id: str, amount: Decimal, now: datetime) -> None:
+def _allocate_payment(
+    connection: Connection,
+    client_id: str,
+    payment_id: str,
+    amount: Decimal,
+    now: datetime,
+    exclude_sale_id: Optional[str] = None,
+    drop: Optional[str] = None,
+) -> None:
     rows = connection.execute(
         select(
             ventas.c.id,
@@ -1033,7 +1074,16 @@ def _allocate_payment(connection: Connection, client_id: str, payment_id: str, a
         .select_from(
             ventas.outerjoin(abono_asignaciones, abono_asignaciones.c.venta_id == ventas.c.id)
         )
-        .where(and_(ventas.c.cliente_id == client_id, ventas.c.estado == "activa"))
+        .where(
+            and_(
+                ventas.c.cliente_id == client_id,
+                ventas.c.estado == "activa",
+                # Sin esto, un abono del Drop 2 se iba a pagar las ventas
+                # viejas del Drop 1 y la venta nueva seguia como pendiente.
+                _sales_in_drop(drop),
+            ),
+            ventas.c.id != exclude_sale_id if exclude_sale_id else literal(True),
+        )
         .group_by(ventas.c.id, ventas.c.total, ventas.c.creada_en)
         .order_by(ventas.c.creada_en.asc())
     ).all()
@@ -1102,6 +1152,7 @@ def create_payment_tx(
             usuario=str(fields.get("usuario") or "admin"),
             nota=str(fields.get("nota") or ""),
             creado_en=now,
+            drop_nombre=drop_activo(),
         )
         .returning(abonos)
     ).first()
@@ -1140,15 +1191,17 @@ def _payment_out(row: Any) -> dict[str, Any]:
         "monto_usd": _money(data["monto_usd"]) if data.get("monto_usd") is not None else None,
         "usuario": data["usuario"] or "admin",
         "nota": data["nota"] or "",
+        "drop": data.get("drop_nombre") or "",
         "creado_en": data["creado_en"].isoformat() if data.get("creado_en") else "",
     }
 
 
-def list_client_payments(client_id: str) -> list[dict[str, Any]]:
+def list_client_payments(client_id: str, drop: Optional[str] = None) -> list[dict[str, Any]]:
+    """Abonos del cliente en un drop (por defecto, el activo)."""
     with get_engine().connect() as connection:
         rows = connection.execute(
             select(abonos)
-            .where(abonos.c.cliente_id == client_id)
+            .where(abonos.c.cliente_id == client_id, _payments_in_drop(drop))
             .order_by(abonos.c.creado_en.desc())
         ).all()
         return [_payment_out(row) for row in rows]
@@ -1215,15 +1268,290 @@ def list_client_receipts(client_id: str) -> list[dict[str, Any]]:
         return [_receipt_out(row) for row in rows]
 
 
+def list_drops() -> dict[str, Any]:
+    """Drops que existen en los datos, y cual es el activo."""
+    with get_engine().connect() as connection:
+        rows = connection.execute(
+            select(
+                ventas.c.drop_nombre,
+                func.count(ventas.c.id).label("ventas"),
+                func.min(ventas.c.creada_en).label("desde"),
+                func.max(ventas.c.creada_en).label("hasta"),
+            )
+            .where(ventas.c.estado == "activa")
+            .group_by(ventas.c.drop_nombre)
+            .order_by(func.min(ventas.c.creada_en))
+        ).all()
+    activo = drop_activo()
+    return {
+        "activo": activo,
+        "drops": [
+            {
+                "nombre": row.drop_nombre,
+                "ventas": int(row.ventas or 0),
+                "activo": row.drop_nombre == activo,
+                "desde": row.desde.isoformat() if row.desde else "",
+                "hasta": row.hasta.isoformat() if row.hasta else "",
+            }
+            for row in rows
+        ],
+    }
+
+
+def client_drop_history(client_id: str, drop: str) -> dict[str, Any]:
+    """Historial archivado de un cliente en un drop que ya no cuenta.
+
+    Solo lectura. Devuelve las compras, los abonos y el saldo TAL COMO QUEDO
+    registrado en ese drop. Puede estar incompleto: en el Drop 1 hubo cobros en
+    mano que nunca se registraron, por eso quedo archivado.
+    """
+    nombre = (drop or "").strip()
+    if not nombre:
+        raise ValueError("Falta el nombre del drop")
+
+    with get_engine().connect() as connection:
+        cliente = connection.execute(
+            select(clientes).where(clientes.c.id == client_id)
+        ).first()
+        if not cliente:
+            return {}
+        balance = _client_balance_rows(connection, nombre).get(str(client_id))
+
+    return {
+        "cliente_id": str(client_id),
+        "nombre": cliente.nombre,
+        "drop": nombre,
+        "activo": nombre == drop_activo(),
+        "ventas": list_client_sales(client_id, nombre),
+        "abonos": list_client_payments(client_id, nombre),
+        "total_comprado": _money((balance or {}).get("total_comprado")),
+        "total_abonado": _money((balance or {}).get("total_abonado")),
+        "saldo": _money((balance or {}).get("deuda")),
+        "aviso": "Datos archivados; pueden estar incompletos.",
+    }
+
+
+def _rebalance_sale_allocations(
+    connection: Connection,
+    sale_id: str,
+    client_id: str,
+    new_total: Decimal,
+    now: datetime,
+    drop: Optional[str] = None,
+) -> None:
+    """Recorta lo asignado a una venta que acaba de bajar de precio.
+
+    Si una venta de 100 con 100 abonados pasa a costar 60, sobran 40: se quitan
+    de esta venta y vuelven al reparto FIFO del cliente. El dinero no se pierde
+    nunca, porque el saldo del cliente se calcula sobre crm.abonos, no sobre
+    las asignaciones.
+    """
+    rows = connection.execute(
+        select(abono_asignaciones)
+        .where(abono_asignaciones.c.venta_id == sale_id)
+        .order_by(abono_asignaciones.c.creado_en.desc())
+    ).all()
+    asignado = sum((Decimal(str(row.monto)) for row in rows), Decimal("0"))
+    sobra = asignado - new_total
+    for row in rows:
+        if sobra <= 0:
+            break
+        monto = Decimal(str(row.monto))
+        quita = min(sobra, monto)
+        if quita >= monto:
+            connection.execute(
+                delete(abono_asignaciones).where(abono_asignaciones.c.id == row.id)
+            )
+        else:
+            connection.execute(
+                update(abono_asignaciones)
+                .where(abono_asignaciones.c.id == row.id)
+                .values(monto=monto - quita)
+            )
+        sobra -= quita
+        _allocate_payment(
+            connection,
+            client_id,
+            str(row.abono_id),
+            quita,
+            now,
+            exclude_sale_id=sale_id,
+            drop=drop,
+        )
+
+
+def update_sale(
+    sale_id: str,
+    items: list[dict[str, Any]],
+    nota: Optional[str] = None,
+    usuario: str = "admin",
+) -> Optional[dict[str, Any]]:
+    """Reescribe las lineas de una venta activa sin borrarla.
+
+    Antes, corregir un precio obligaba a anular la venta y volver a crearla: se
+    perdia la fecha, cambiaba el id y el abono habia que repartirlo a mano.
+    Aqui la venta conserva su id, su fecha y su drop.
+
+    El stock se devuelve y se vuelve a descontar dentro de la misma
+    transaccion, asi que el inventario nunca queda a medias.
+    """
+    if not items:
+        raise ValueError("La venta necesita al menos una prenda")
+
+    with get_engine().begin() as connection:
+        sale_row = connection.execute(
+            select(ventas).where(ventas.c.id == sale_id).with_for_update()
+        ).first()
+        if not sale_row:
+            return None
+        if sale_row.estado != "activa":
+            raise ValueError("Una venta anulada no se puede editar")
+
+        now = _now()
+        client_id = str(sale_row.cliente_id)
+
+        # 1. Devolver al inventario lo que tenia la venta.
+        old_items = connection.execute(
+            select(venta_items).where(venta_items.c.venta_id == sale_id)
+        ).all()
+        for item in old_items:
+            stock_row = connection.execute(
+                select(inventario)
+                .where(
+                    and_(
+                        inventario.c.variante_id == item.variante_id,
+                        inventario.c.talla == item.talla,
+                    )
+                )
+                .with_for_update()
+            ).first()
+            if stock_row:
+                repuesto = int(stock_row.stock or 0) + int(item.cantidad)
+                connection.execute(
+                    update(inventario)
+                    .where(
+                        and_(
+                            inventario.c.variante_id == item.variante_id,
+                            inventario.c.talla == item.talla,
+                        )
+                    )
+                    .values(stock=repuesto, disponible=repuesto > 0, actualizado_en=now)
+                )
+        connection.execute(delete(venta_items).where(venta_items.c.venta_id == sale_id))
+
+        # 2. Aplicar las lineas nuevas (misma validacion que al crear).
+        preparados = []
+        total = Decimal("0")
+        for item in items:
+            cantidad = int(item.get("cantidad") or 0)
+            precio = Decimal(str(item.get("precio_unitario") or 0))
+            if cantidad <= 0:
+                raise ValueError("La cantidad debe ser mayor a cero")
+            if precio < 0:
+                raise ValueError("El precio no puede ser negativo")
+
+            row = connection.execute(
+                select(
+                    productos.c.id.label("producto_id"),
+                    productos.c.ref,
+                    productos.c.nombre,
+                    productos.c.imagen_principal,
+                    variantes.c.id.label("variante_id"),
+                    variantes.c.color,
+                    variantes.c.color_hex,
+                    variantes.c.imagen.label("variante_imagen"),
+                    inventario.c.talla,
+                    inventario.c.stock,
+                )
+                .select_from(
+                    productos.join(
+                        variantes, variantes.c.producto_id == productos.c.id
+                    ).join(inventario, inventario.c.variante_id == variantes.c.id)
+                )
+                .where(
+                    and_(
+                        productos.c.id == str(item.get("producto_id") or ""),
+                        variantes.c.id == str(item.get("variante_id") or ""),
+                        inventario.c.talla == str(item.get("talla") or ""),
+                    )
+                )
+                .with_for_update()
+            ).first()
+            if not row:
+                raise ValueError("Producto, color o talla no encontrado")
+            if int(row.stock or 0) < cantidad:
+                raise ValueError(
+                    f"Stock insuficiente para {row.nombre} / {row.color} / {row.talla}"
+                )
+
+            quedan = int(row.stock or 0) - cantidad
+            connection.execute(
+                update(inventario)
+                .where(
+                    and_(
+                        inventario.c.variante_id == row.variante_id,
+                        inventario.c.talla == row.talla,
+                    )
+                )
+                .values(stock=quedan, disponible=quedan > 0, actualizado_en=now)
+            )
+
+            subtotal = precio * cantidad
+            total += subtotal
+            preparados.append(
+                {
+                    "id": _new_id(),
+                    "venta_id": sale_id,
+                    "producto_id": row.producto_id,
+                    "variante_id": str(row.variante_id),
+                    "talla": row.talla,
+                    "cantidad": cantidad,
+                    "precio_unitario": precio,
+                    "subtotal": subtotal,
+                    "producto_nombre": row.nombre,
+                    "producto_ref": row.ref or row.producto_id,
+                    "color": row.color,
+                    "color_hex": row.color_hex or "#000000",
+                    "imagen": row.variante_imagen or row.imagen_principal or "",
+                }
+            )
+
+        connection.execute(insert(venta_items), preparados)
+        valores: dict[str, Any] = {"total": total, "usuario": usuario or "admin"}
+        if nota is not None:
+            valores["nota"] = str(nota)
+        sale_row = connection.execute(
+            update(ventas)
+            .where(ventas.c.id == sale_id)
+            .values(**valores)
+            .returning(ventas)
+        ).first()
+
+        # 3. Si el total baja por debajo de lo ya abonado, devolver la
+        #    diferencia al reparto del cliente.
+        _rebalance_sale_allocations(
+            connection, sale_id, client_id, total, now, sale_row.drop_nombre
+        )
+
+        connection.execute(
+            update(clientes).where(clientes.c.id == client_id).values(actualizado_en=now)
+        )
+        pagado = _sale_payment_map(connection, [sale_id], sale_row.drop_nombre).get(sale_id, 0)
+        return _sale_out(sale_row, [_item_out(item) for item in preparados], pagado)
+
+
 def _dashboard_metric_block(
     connection: Connection,
     start: datetime,
     end: datetime,
 ) -> dict[str, float | int]:
+    # Todos los bloques del dashboard miran solo el drop activo: con el Drop 1
+    # dentro, un rango de fechas que incluyera julio resucitaba sus totales.
     sale_filter = (
         ventas.c.estado == "activa",
         ventas.c.creada_en >= start,
         ventas.c.creada_en < end,
+        _sales_in_drop(),
     )
     sale_row = connection.execute(
         select(
@@ -1247,6 +1575,7 @@ def _dashboard_metric_block(
             ventas.c.estado == "anulada",
             ventas.c.creada_en >= start,
             ventas.c.creada_en < end,
+            _sales_in_drop(),
         )
     ).one()
     orders = int(sale_row.orders or 0)
@@ -1314,6 +1643,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
             )
             .group_by(bucket)
             .order_by(bucket)
@@ -1355,6 +1685,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
             )
             .group_by(
                 venta_items.c.producto_id,
@@ -1382,6 +1713,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
             )
             .group_by(venta_items.c.talla)
             .order_by(func.sum(venta_items.c.cantidad).desc())
@@ -1400,6 +1732,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
             )
             .group_by(venta_items.c.color, venta_items.c.color_hex)
             .order_by(func.sum(venta_items.c.cantidad).desc())
@@ -1417,7 +1750,7 @@ def dashboard_summary(
                     abonos.c.id == abono_asignaciones.c.abono_id,
                 )
             )
-            .where(_usd_payments())
+            .where(_usd_payments(), _payments_in_drop())
             .group_by(abono_asignaciones.c.venta_id)
             .subquery()
         )
@@ -1439,7 +1772,7 @@ def dashboard_summary(
                     paid_by_sale.c.venta_id == ventas.c.id,
                 )
             )
-            .where(ventas.c.estado == "activa")
+            .where(ventas.c.estado == "activa", _sales_in_drop())
             .order_by(ventas.c.creada_en)
         ).all()
 
@@ -1495,6 +1828,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
             )
             .group_by(clientes.c.id, clientes.c.nombre)
             .order_by(func.sum(ventas.c.total).desc())
@@ -1509,6 +1843,7 @@ def dashboard_summary(
             )
             .where(
                 _usd_payments(),
+                _payments_in_drop(),
                 abonos.c.creado_en >= start,
                 abonos.c.creado_en < end,
             )
@@ -1554,6 +1889,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
             )
             .group_by(venta_items.c.producto_id)
             .subquery()
@@ -1588,6 +1924,7 @@ def dashboard_summary(
             )
             .where(
                 abonos.c.moneda != "usd",
+                _payments_in_drop(),
                 abonos.c.creado_en >= start,
                 abonos.c.creado_en < end,
             )
@@ -1597,6 +1934,7 @@ def dashboard_summary(
             select(func.count(abonos.c.id)).where(
                 abonos.c.moneda == "usd",
                 abonos.c.metodo == "desconocido",
+                _payments_in_drop(),
                 abonos.c.creado_en >= start,
                 abonos.c.creado_en < end,
             )
@@ -1613,6 +1951,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
                 venta_items.c.id.is_(None),
             )
         )
@@ -1631,6 +1970,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
                 productos.c.id.is_(None),
             )
         )
@@ -1649,6 +1989,7 @@ def dashboard_summary(
                 ventas.c.estado == "activa",
                 ventas.c.creada_en >= start,
                 ventas.c.creada_en < end,
+                _sales_in_drop(),
                 (productos.c.id.is_(None)) | (productos.c.precio_coste <= 0),
             )
         )

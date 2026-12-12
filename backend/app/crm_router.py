@@ -60,6 +60,13 @@ class AnularVentaIn(BaseModel):
     motivo: str = "Correccion manual"
 
 
+class EditarVentaIn(BaseModel):
+    """Reescribe las lineas de una venta activa (corregir precio, cantidad...)."""
+    items: list[VentaItemIn]
+    usuario: str = "admin"
+    nota: Optional[str] = None
+
+
 class ImportarJsonIn(BaseModel):
     datos: Any
     usuario: str = "admin"
@@ -163,6 +170,23 @@ def crm_create_sale(client_id: str, body: VentaIn):
         raise HTTPException(status_code=400, detail=str(error)) from error
 
 
+@router.put("/ventas/{sale_id}")
+def crm_update_sale(sale_id: str, body: EditarVentaIn):
+    """Edita una compra sin anularla: conserva id, fecha y drop."""
+    try:
+        sale = repository.update_sale(
+            sale_id,
+            [item.model_dump() for item in body.items],
+            nota=body.nota,
+            usuario=body.usuario,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not sale:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+    return sale
+
+
 @router.delete("/ventas/{sale_id}")
 def crm_cancel_sale(sale_id: str, body: Optional[AnularVentaIn] = None):
     sale = repository.cancel_sale(sale_id, (body.motivo if body else "Correccion manual"))
@@ -184,6 +208,26 @@ def crm_create_payment(client_id: str, body: AbonoIn):
         return repository.create_payment(client_id, body.model_dump())
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+# ── Drops (tandas de producto) ────────────────────────────────────────────────
+
+@router.get("/drops")
+def crm_list_drops():
+    """Drops que existen y cual cuenta para saldos y totales."""
+    return repository.list_drops()
+
+
+@router.get("/clientes/{client_id}/historial")
+def crm_client_drop_history(client_id: str, drop: str):
+    """Historial archivado de un cliente en un drop anterior. Solo lectura."""
+    try:
+        data = repository.client_drop_history(client_id, drop)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not data:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    return data
 
 
 # ── Pedidos de la tienda publica ──────────────────────────────────────────────
