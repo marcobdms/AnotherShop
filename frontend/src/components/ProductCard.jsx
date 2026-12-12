@@ -20,40 +20,40 @@ function HeartIcon({ filled }) {
   )
 }
 
-// Llama estilo "clay" (plastilina), no emoji: silueta redondeada, gradiente
-// calido y una sombra blanda para dar volumen, como los iconos de Airbnb.
+// Llama estilo "clay" (plastilina), no emoji: dos lenguas asimetricas con
+// quiebre (flicker) para que se lea como fuego y no como una gota/diamante.
 function FireIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
       <defs>
         <linearGradient id="fire-outer" x1="24" y1="6" x2="24" y2="41" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#FF8A3D" />
           <stop offset="0.55" stopColor="#FF5B28" />
-          <stop offset="1" stopColor="#E8381A" />
+          <stop offset="1" stopColor="#D93214" />
         </linearGradient>
-        <linearGradient id="fire-inner" x1="24" y1="15" x2="24" y2="37" gradientUnits="userSpaceOnUse">
+        <linearGradient id="fire-inner" x1="24" y1="15" x2="24" y2="41" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#FFE17A" />
-          <stop offset="1" stopColor="#FFB13D" />
+          <stop offset="1" stopColor="#FF9A3D" />
         </linearGradient>
         <radialGradient id="fire-shine" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
           <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
         </radialGradient>
         <filter id="fire-shadow" x="-50%" y="-50%" width="200%" height="200%">
-          <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" floodColor="#B9360F" floodOpacity="0.35" />
+          <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" floodColor="#B9360F" floodOpacity="0.35" />
         </filter>
       </defs>
       <g filter="url(#fire-shadow)">
         <path
-          d="M24 7 C17.5 7 14.3 15 15 22 C15.5 28.4 19 34.5 24 40 C29 34.5 32.5 28.4 33 22 C33.7 15 30.5 7 24 7 Z"
+          d="M24,41 C12.45,28.46 11.9,17.9 22.35,13.94 C23.45,10.64 21.69,9.98 22.79,8 C24.77,11.3 29.5,15.26 31.7,21.2 C35.55,30.44 33.35,39.02 24,41 Z"
           fill="url(#fire-outer)"
         />
         <path
-          d="M23.3 18 C20.7 21.3 19.6 25.6 20.3 29.4 C20.8 32.1 22.3 34.4 24 36.2 C25.1 33.6 25.6 30.7 25 28 C24.2 24.4 25.3 21.5 23.3 18 Z"
+          d="M25.5,41 C16.58,32.26 17.43,24.9 24.23,22.14 C25.08,19.84 26.05,19.38 26.9,18 C28.43,20.3 29.75,23.06 31.45,27.2 C34.42,33.64 32.73,39.62 25.5,41 Z"
           fill="url(#fire-inner)"
         />
       </g>
-      <ellipse cx="19.5" cy="15" rx="4.6" ry="6.2" fill="url(#fire-shine)" transform="rotate(-18 19.5 15)" />
+      <ellipse cx="19" cy="20" rx="3.4" ry="4.6" fill="url(#fire-shine)" transform="rotate(-20 19 20)" />
     </svg>
   )
 }
