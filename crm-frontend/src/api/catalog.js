@@ -491,3 +491,22 @@ export async function instagramPublishBatch(cantidad, usuario = 'admin') {
   })
   return handleResponse(res)
 }
+
+export async function instagramCronGet() {
+  const res = await fetch(`${INSTAGRAM_BASE}/cron`, { headers: adminHeaders() })
+  return handleResponse(res)
+}
+
+export async function instagramCronUpdate({ activo, cantidad, horarios, pruebaEn }) {
+  const res = await fetch(`${INSTAGRAM_BASE}/cron`, {
+    method: 'PUT',
+    headers: adminHeaders(),
+    body: JSON.stringify({ activo, cantidad, horarios, prueba_en: pruebaEn || null }),
+  })
+  return handleResponse(res)
+}
+
+export async function instagramCronRuns(limit = 50) {
+  const res = await fetch(`${INSTAGRAM_BASE}/cron/runs?limit=${limit}`, { headers: adminHeaders() })
+  return handleResponse(res)
+}

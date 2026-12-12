@@ -2,6 +2,10 @@
 ANOTHER NPC SHOP — FastAPI Backend
 Modelos Pydantic con solo los campos necesarios por endpoint.
 """
+import logging
+from contextlib import asynccontextmanager
+
+from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -11,15 +15,37 @@ import re
 
 from app.admin_auth import router as admin_auth_router
 from app.instagram import router as instagram_router
+from app import instagram_cron
 from app.admin_router import router as admin_router
 from app.catalog_repository import load_catalog, load_inventory
 from app.checkout_router import router as checkout_router
 from app.crm_router import router as crm_router
 
+log = logging.getLogger("main")
+
+
+def _cron_tick_safe() -> None:
+    try:
+        instagram_cron.tick()
+    except Exception:  # el cron nunca debe tumbar el proceso
+        log.exception("Error en el tick del cron de Instagram")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    scheduler = BackgroundScheduler(timezone="UTC")
+    scheduler.add_job(_cron_tick_safe, "interval", seconds=60, id="instagram_cron", max_instances=1)
+    scheduler.start()
+    log.info("Cron de Instagram iniciado (revisa cada 60s)")
+    yield
+    scheduler.shutdown(wait=False)
+
+
 app = FastAPI(
     title="Another NPC Shop API",
     description="Catálogo de ropa de Another NPC Shop",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # ── CORS ───────────────────────────────────────────────────────────────────────

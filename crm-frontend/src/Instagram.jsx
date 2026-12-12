@@ -8,6 +8,9 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import {
+  instagramCronGet,
+  instagramCronRuns,
+  instagramCronUpdate,
   instagramDrafts,
   instagramHistory,
   instagramPublish,
@@ -52,8 +55,44 @@ const css = `
   .ig-row__date { color: var(--grey-400); font-size: 0.72rem; flex: none; }
   .ig-row__detail { margin: 0.45rem 0 0 1.7rem; font-size: 0.75rem; color: var(--grey-600); line-height: 1.5; word-break: break-word; }
   .ig-row__detail.bad { color: #b91c1c; }
+  .ig-cron { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0 0 1.25rem;
+    padding: 0.7rem 0.9rem; border: 1px solid var(--grey-200); background: #fafafa; font-size: 0.78rem; }
+  .ig-cron__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: none; background: #b91c1c; }
+  .ig-cron__dot.on { background: #15803d; }
+  .ig-cron__text { color: var(--grey-600); }
+  .ig-cron-modal__body { display: flex; flex-direction: column; gap: 1rem; }
+  .ig-cron-field label { display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.3rem; }
+  .ig-cron-field p.hint { margin: 0.3rem 0 0; font-size: 0.72rem; color: var(--grey-400); line-height: 1.5; }
+  .ig-cron-horarios { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .ig-cron-horarios input[type="time"] { border: 1px solid var(--grey-200); padding: 0.3rem 0.4rem; font: inherit; }
+  .ig-cron-horarios button { border: 0; background: none; color: #b91c1c; cursor: pointer; font-size: 0.85rem; }
+  .ig-cron-toggle { display: flex; align-items: center; gap: 0.5rem; }
+  .ig-cron-advice { background: #fff7ed; border: 1px solid #fed7aa; padding: 0.7rem 0.85rem; font-size: 0.73rem;
+    color: #7c2d12; line-height: 1.6; }
   @media (max-width: 40rem) { .ig-card { grid-template-columns: 4.5rem 1fr; } .ig-card img { width: 4.5rem; } }
 `
+
+const ZONA = 'America/Caracas'
+
+function hoyProuebaDefault() {
+  const d = new Date()
+  d.setHours(23, 0, 0, 0)
+  if (d < new Date()) d.setDate(d.getDate() + 1)
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+// El input datetime-local no sabe de zonas horarias: lo tratamos siempre como
+// hora de pared en Venezuela (America/Caracas), igual que hace el backend.
+function isoUtcAVenezuelaWallClock(isoUtc) {
+  if (!isoUtc) return ''
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(new Date(isoUtc))
+  const get = tipo => partes.find(p => p.type === tipo)?.value
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+}
 
 export default function Instagram({ active, usuario }) {
   const [data, setData] = useState(null)
@@ -66,6 +105,63 @@ export default function Instagram({ active, usuario }) {
   const [historial, setHistorial] = useState([])
   const [verHistorial, setVerHistorial] = useState(false)
   const [abierto, setAbierto] = useState(null)
+  const [cron, setCron] = useState(null)
+  const [cronRuns, setCronRuns] = useState([])
+  const [editandoCron, setEditandoCron] = useState(false)
+  const [cronForm, setCronForm] = useState(null)
+  const [guardandoCron, setGuardandoCron] = useState(false)
+  const [cronError, setCronError] = useState('')
+
+  const cargarCron = useCallback(() => {
+    return instagramCronGet().then(setCron).catch(() => {})
+  }, [])
+
+  function abrirEdicionCron() {
+    setCronError('')
+    setCronForm(cron ? {
+      ...cron,
+      horarios: [...cron.horarios],
+      prueba_en: isoUtcAVenezuelaWallClock(cron.prueba_en) || hoyProuebaDefault(),
+    } : null)
+    setEditandoCron(true)
+    instagramCronRuns(10).then(setCronRuns).catch(() => {})
+  }
+
+  function cambiarHorario(i, valor) {
+    setCronForm(f => ({ ...f, horarios: f.horarios.map((h, idx) => (idx === i ? valor : h)) }))
+  }
+
+  function quitarHorario(i) {
+    setCronForm(f => ({ ...f, horarios: f.horarios.filter((_, idx) => idx !== i) }))
+  }
+
+  function anadirHorario() {
+    setCronForm(f => ({ ...f, horarios: [...f.horarios, '20:00'] }))
+  }
+
+  async function guardarCron() {
+    setCronError('')
+    const horarios = cronForm.horarios.filter(Boolean)
+    if (cronForm.activo && horarios.length === 0) {
+      setCronError('Agrega al menos un horario, o desactiva el cron.')
+      return
+    }
+    setGuardandoCron(true)
+    try {
+      const actualizado = await instagramCronUpdate({
+        activo: cronForm.activo,
+        cantidad: Number(cronForm.cantidad),
+        horarios,
+        pruebaEn: cronForm.prueba_en || null,
+      })
+      setCron(actualizado)
+      setEditandoCron(false)
+    } catch (err) {
+      setCronError(err.message)
+    } finally {
+      setGuardandoCron(false)
+    }
+  }
 
   const cargar = useCallback(() => {
     setError('')
@@ -87,6 +183,10 @@ export default function Instagram({ active, usuario }) {
       cargarHistorial()
     }
   }, [active, data, cargar, cargarHistorial])
+
+  useEffect(() => {
+    if (active && !cron) cargarCron()
+  }, [active, cron, cargarCron])
 
   if (!active) return null
 
@@ -169,6 +269,22 @@ export default function Instagram({ active, usuario }) {
         </button>
       </div>
 
+      <div className="ig-cron">
+        <span className={`ig-cron__dot${cron?.activo ? ' on' : ''}`} />
+        <span className="ig-cron__text">
+          {cron ? (
+            cron.activo
+              ? `Cron activo: ${cron.cantidad} publicacion(es) a las ${cron.horarios.join(' y ')} (hora Venezuela).`
+              : 'Cron desactivado.'
+          ) : 'Cargando cron...'}
+          {cron?.prueba_en && !cron.prueba_hecha && (
+            <> Prueba pendiente: {new Date(cron.prueba_en).toLocaleString('es-VE', { timeZone: ZONA })} (VE).</>
+          )}
+          {cron?.prueba_en && cron.prueba_hecha && <> Prueba ya disparada.</>}
+        </span>
+        <button className="crm-btn" onClick={abrirEdicionCron}>Editar cron</button>
+      </div>
+
       {estado && (
         <p className="ig-msg ok">
           Cuenta @{estado.username} ({estado.account_type}). Publicaciones en las ultimas 24 h:{' '}
@@ -244,6 +360,91 @@ export default function Instagram({ active, usuario }) {
             ))}
           </ul>
         </details>
+      )}
+
+      {editandoCron && cronForm && (
+        <div className="ig-modal" onClick={() => setEditandoCron(false)}>
+          <div className="ig-modal__box" onClick={e => e.stopPropagation()}>
+            <div className="ig-modal__head">
+              <h3>Editar cron de Instagram</h3>
+              <button className="crm-btn" onClick={() => setEditandoCron(false)}>Cerrar</button>
+            </div>
+            <div className="ig-modal__body ig-cron-modal__body">
+              <p className="ig-cron-advice">
+                Recomendado para no arriesgar la cuenta: 1 publicacion automatica al dia mientras la cuenta es
+                nueva; como mucho 2 (manana y noche) si ya tiene historial sano. Nunca mas de 3 en total ni en
+                rafaga — el sistema no deja guardar mas de 3 al dia (horarios x cantidad). Los horarios de mas
+                enganche en Venezuela suelen ser 12:00-14:00 (almuerzo) y 19:00-21:00 (noche).
+              </p>
+
+              <div className="ig-cron-field ig-cron-toggle">
+                <input
+                  id="ig-cron-activo" type="checkbox" checked={cronForm.activo}
+                  onChange={e => setCronForm(f => ({ ...f, activo: e.target.checked }))}
+                />
+                <label htmlFor="ig-cron-activo" style={{ margin: 0 }}>Cron activo</label>
+              </div>
+
+              <div className="ig-cron-field">
+                <label>Horarios (hora de Venezuela)</label>
+                <div className="ig-cron-horarios">
+                  {cronForm.horarios.map((h, i) => (
+                    <span key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <input type="time" value={h} onChange={e => cambiarHorario(i, e.target.value)} />
+                      <button type="button" onClick={() => quitarHorario(i)} title="Quitar">✕</button>
+                    </span>
+                  ))}
+                  <button type="button" className="crm-btn" onClick={anadirHorario}>+ Horario</button>
+                </div>
+              </div>
+
+              <div className="ig-cron-field">
+                <label>Publicaciones por disparo</label>
+                <select
+                  value={cronForm.cantidad}
+                  onChange={e => setCronForm(f => ({ ...f, cantidad: e.target.value }))}
+                >
+                  {[1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <p className="hint">Total al dia con esta config: {cronForm.horarios.length * cronForm.cantidad} publicacion(es).</p>
+              </div>
+
+              <div className="ig-cron-field">
+                <label>Disparo de prueba (una sola vez, hora de Venezuela)</label>
+                <input
+                  type="datetime-local" value={cronForm.prueba_en}
+                  onChange={e => setCronForm(f => ({ ...f, prueba_en: e.target.value }))}
+                />
+                <p className="hint">
+                  Publica de verdad (no es un simulacro) el siguiente producto pendiente apenas llegue esa hora.
+                  Sirve para comprobar que el cron funciona. Dejalo vacio para no programar ninguna prueba.
+                </p>
+              </div>
+
+              {cronRuns.length > 0 && (
+                <div className="ig-cron-field">
+                  <label>Ultimos disparos automaticos</label>
+                  {cronRuns.map((r, i) => (
+                    <p key={i} className="hint">
+                      {r.fecha} {r.hora} ({r.tipo}) — {r.resultado?.error
+                        ? `error: ${r.resultado.error}`
+                        : `${r.resultado?.publicados?.length ?? 0} publicado(s)`}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              {cronError && <p className="ig-msg err">{cronError}</p>}
+
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <button className="crm-btn crm-btn--primary" onClick={guardarCron} disabled={guardandoCron}>
+                  {guardandoCron ? 'Guardando...' : 'Guardar'}
+                </button>
+                <button className="crm-btn" onClick={() => setEditandoCron(false)} disabled={guardandoCron}>Cancelar</button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

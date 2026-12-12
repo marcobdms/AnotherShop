@@ -481,22 +481,63 @@ def instagram_publish(body: PublishIn, request: Request):
     return _guard(run)
 
 
+def publish_batch(cantidad: int, usuario: str, api_base: str) -> dict[str, Any]:
+    """Publica (de verdad) los siguientes `cantidad` productos pendientes.
+
+    La usan tanto el endpoint /publish-batch como el cron automatico, para no
+    duplicar la logica de "parar en el primer fallo".
+    """
+    pendientes = [d for d in build_drafts(api_base)["borradores"] if not d["publicado"]]
+    elegidos = pendientes[:cantidad]
+    aviso = refresh_token_if_needed()
+    publicados, fallos = [], []
+    for draft in elegidos:
+        try:
+            publicados.append(publish_draft(draft, usuario))
+        except InstagramError as exc:
+            fallos.append({"producto_id": draft["producto_id"], "error": str(exc)})
+            break  # un fallo suele ser de cuenta o limite: no seguir insistiendo
+    return {"publicados": publicados, "fallos": fallos, "aviso": aviso,
+            "pendientes_restantes": len(pendientes) - len(publicados)}
+
+
 @router.post("/publish-batch", dependencies=protected, summary="Publica (o simula) los siguientes N pendientes")
 def instagram_publish_batch(body: BatchIn, request: Request):
     def run():
-        pendientes = [d for d in build_drafts(_public_api_url(request))["borradores"] if not d["publicado"]]
-        elegidos = pendientes[: body.cantidad]
         if body.dry_run:
-            return {"dry_run": True, "pendientes_totales": len(pendientes), "borradores": elegidos}
-        aviso = refresh_token_if_needed()
-        publicados, fallos = [], []
-        for draft in elegidos:
-            try:
-                publicados.append(publish_draft(draft, body.usuario))
-            except InstagramError as exc:
-                fallos.append({"producto_id": draft["producto_id"], "error": str(exc)})
-                break  # un fallo suele ser de cuenta o limite: no seguir insistiendo
-        return {"dry_run": False, "publicados": publicados, "fallos": fallos, "aviso": aviso,
-                "pendientes_restantes": len(pendientes) - len(publicados)}
+            pendientes = [d for d in build_drafts(_public_api_url(request))["borradores"] if not d["publicado"]]
+            return {"dry_run": True, "pendientes_totales": len(pendientes), "borradores": pendientes[: body.cantidad]}
+        resultado = publish_batch(body.cantidad, body.usuario, _public_api_url(request))
+        return {"dry_run": False, **resultado}
 
     return _guard(run)
+
+
+@router.get("/cron", dependencies=protected, summary="Configuracion del cron de publicacion automatica")
+def instagram_cron_get():
+    from app import instagram_cron
+    return instagram_cron.get_config()
+
+
+class CronIn(BaseModel):
+    activo: bool
+    cantidad: int = Field(ge=1, le=3)
+    horarios: list[str]
+    prueba_en: Optional[str] = None
+
+
+@router.put("/cron", dependencies=protected, summary="Edita el cron de publicacion automatica")
+def instagram_cron_put(body: CronIn):
+    from app import instagram_cron
+    try:
+        return instagram_cron.update_config(
+            activo=body.activo, cantidad=body.cantidad, horarios=body.horarios, prueba_en=body.prueba_en,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.get("/cron/runs", dependencies=protected, summary="Ultimos disparos del cron (automaticos)")
+def instagram_cron_runs(limit: int = 50):
+    from app import instagram_cron
+    return instagram_cron.recent_runs(limit)
