@@ -12,6 +12,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from typing import Any, Iterable, Optional
+import os
 import re
 import unicodedata
 import uuid
@@ -316,6 +317,30 @@ def load_catalog() -> dict[str, Any]:
 def load_inventory() -> dict[str, dict[str, Any]]:
     with get_engine().connect() as connection:
         return _inventory_map(connection)
+
+
+def trending_product_ids(minimo: Optional[int] = None) -> set[str]:
+    """Productos que se estan vendiendo (o ya se vendieron) en el drop activo.
+
+    Se cuenta por unidades vendidas, no por numero de ventas, asi una venta de
+    3 prendas pesa igual que 3 ventas de 1. El umbral evita que "trending" sea
+    casi cualquier producto con una sola venta suelta; se recalcula siempre
+    sobre el drop activo (ver app.drops), nunca sobre drops archivados.
+    """
+    from app.drops import drop_activo
+
+    umbral = minimo if minimo is not None else int(os.getenv("TRENDING_MIN_UNIDADES", "2"))
+    with get_engine().connect() as connection:
+        rows = connection.execute(
+            text(
+                "select vi.producto_id from crm.venta_items vi "
+                "join crm.ventas v on v.id = vi.venta_id "
+                "where v.estado = 'activa' and v.drop_nombre = :drop "
+                "group by vi.producto_id having sum(vi.cantidad) >= :minimo"
+            ),
+            {"drop": drop_activo(), "minimo": umbral},
+        )
+        return {r.producto_id for r in rows}
 
 
 def get_product(product_id: str) -> Optional[dict[str, Any]]:

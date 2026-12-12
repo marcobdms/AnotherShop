@@ -1084,6 +1084,23 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
   color: #e53e3e;
 }
 
+/* Fueguito "se esta vendiendo": esquina opuesta al favorito, siempre visible
+   (no es una accion del usuario, es informacion, como el badge de Agotado). */
+.product-card__fire {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 10;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
 
 /* Sin resultados */
 .no-results {
@@ -2016,6 +2033,14 @@ button.size-tag--selected, button.size-tag--selected:hover {
   box-shadow: var(--catalog-shadow-md), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
+.catalog-page .product-card__fire {
+  top: 0.75rem;
+  left: 0.75rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  box-shadow: var(--catalog-shadow-sm);
+}
+
 .catalog-page .product-card__badge {
   position: absolute;
   top: 0.75rem;
@@ -2740,6 +2765,14 @@ button.size-tag--selected, button.size-tag--selected:hover {
 
   .catalog-page .product-card__fav--pop-remove svg {
     animation: heart-pop-remove 260ms ease;
+  }
+
+  .catalog-page .product-card__fire {
+    top: 0.6rem;
+    left: 0.6rem;
+    width: 1.9rem;
+    height: 1.9rem;
+    box-shadow: none;
   }
 
   .catalog-page .product-card__badge {

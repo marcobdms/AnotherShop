@@ -20,6 +20,44 @@ function HeartIcon({ filled }) {
   )
 }
 
+// Llama estilo "clay" (plastilina), no emoji: silueta redondeada, gradiente
+// calido y una sombra blanda para dar volumen, como los iconos de Airbnb.
+function FireIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <defs>
+        <linearGradient id="fire-outer" x1="24" y1="6" x2="24" y2="41" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FF8A3D" />
+          <stop offset="0.55" stopColor="#FF5B28" />
+          <stop offset="1" stopColor="#E8381A" />
+        </linearGradient>
+        <linearGradient id="fire-inner" x1="24" y1="15" x2="24" y2="37" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFE17A" />
+          <stop offset="1" stopColor="#FFB13D" />
+        </linearGradient>
+        <radialGradient id="fire-shine" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <filter id="fire-shadow" x="-50%" y="-50%" width="200%" height="200%">
+          <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" floodColor="#B9360F" floodOpacity="0.35" />
+        </filter>
+      </defs>
+      <g filter="url(#fire-shadow)">
+        <path
+          d="M24 7 C17.5 7 14.3 15 15 22 C15.5 28.4 19 34.5 24 40 C29 34.5 32.5 28.4 33 22 C33.7 15 30.5 7 24 7 Z"
+          fill="url(#fire-outer)"
+        />
+        <path
+          d="M23.3 18 C20.7 21.3 19.6 25.6 20.3 29.4 C20.8 32.1 22.3 34.4 24 36.2 C25.1 33.6 25.6 30.7 25 28 C24.2 24.4 25.3 21.5 23.3 18 Z"
+          fill="url(#fire-inner)"
+        />
+      </g>
+      <ellipse cx="19.5" cy="15" rx="4.6" ry="6.2" fill="url(#fire-shine)" transform="rotate(-18 19.5 15)" />
+    </svg>
+  )
+}
+
 export default function ProductCard({ producto, isFavorite = false, onFavoriteClick }) {
   const navigate = useExitNavigate()
   const images = producto.imagenes?.length > 0 ? producto.imagenes : [producto.imagen]
@@ -151,6 +189,11 @@ export default function ProductCard({ producto, isFavorite = false, onFavoriteCl
 
         {!producto.disponible && <div className="sold-out-overlay">Agotado</div>}
         {!producto.disponible && <span className="product-card__badge">Agotado</span>}
+        {producto.disponible && producto.trending && (
+          <span className="product-card__fire" aria-label="Se esta vendiendo">
+            <FireIcon />
+          </span>
+        )}
 
         {/* Dots — solo en mobile (si hay múltiples imágenes) */}
         {hasMultiple && (

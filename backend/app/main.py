@@ -17,7 +17,7 @@ from app.admin_auth import router as admin_auth_router
 from app.instagram import router as instagram_router
 from app import instagram_cron
 from app.admin_router import router as admin_router
-from app.catalog_repository import load_catalog, load_inventory
+from app.catalog_repository import load_catalog, load_inventory, trending_product_ids
 from app.checkout_router import router as checkout_router
 from app.crm_router import router as crm_router
 
@@ -83,6 +83,18 @@ def _generate_skus(product_id: str, variantes: list) -> list[str]:
     return skus
 
 
+def _mark_trending(productos: list) -> list:
+    """Marca con `trending` las prendas que se estan vendiendo (ver catalog_repository).
+
+    Nunca se marca una prenda agotada: el fueguito solo tiene sentido sobre
+    algo que todavia se puede comprar.
+    """
+    ids = trending_product_ids()
+    for p in productos:
+        p["trending"] = p.get("disponible", False) and p["id"] in ids
+    return productos
+
+
 def _expand_products(productos: list, inventory: dict) -> list:
     """Expande productos con variantes de color en entradas separadas."""
     result = []
@@ -129,6 +141,7 @@ class ProductoTarjeta(BaseModel):
     variante_color: Optional[str] = None
     variante_hex: Optional[str] = None
     variante_tallas: Optional[dict[str, int]] = None
+    trending: bool = False
 
 
 class ProductoDetalle(BaseModel):
@@ -174,7 +187,7 @@ class Filtros(BaseModel):
     summary="Lista de productos — solo campos necesarios para las tarjetas",
 )
 def get_products():
-    productos = load_catalog()["productos"]
+    productos = _mark_trending(load_catalog()["productos"])
     inventory = load_inventory()
     expanded = _expand_products(productos, inventory)
     expanded.sort(key=lambda p: not p.get("disponible", False))
@@ -224,7 +237,7 @@ def get_filters():
 def get_catalog():
     catalog = load_catalog()
     inventory = load_inventory()
-    catalog["productos"] = _expand_products(catalog["productos"], inventory)
+    catalog["productos"] = _expand_products(_mark_trending(catalog["productos"]), inventory)
     return catalog
 
 
