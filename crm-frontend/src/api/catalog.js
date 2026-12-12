@@ -129,6 +129,15 @@ export async function adminPublishDraft(productos, nuevos_eventos_historial) {
   return handleResponse(res)
 }
 
+export async function adminUpdateProduct(productId, producto) {
+  const res = await fetch(`${ADMIN_BASE}/products/${productId}`, {
+    method: 'PUT',
+    headers: adminHeaders(),
+    body: JSON.stringify(producto),
+  })
+  return handleResponse(res)
+}
+
 export async function adminFetchInventory(productId) {
   const res = await fetch(`${ADMIN_BASE}/inventory/${productId}`, {
     headers: adminHeaders(),
@@ -275,6 +284,15 @@ export async function crmCrearVenta(clienteId, venta) {
   return handleResponse(res)
 }
 
+export async function crmEditarVenta(ventaId, venta) {
+  const res = await fetch(`${CRM_BASE}/ventas/${ventaId}`, {
+    method: 'PUT',
+    headers: adminHeaders(),
+    body: JSON.stringify(venta),
+  })
+  return handleResponse(res)
+}
+
 export async function crmAnularVenta(ventaId, motivo = 'Correccion manual') {
   const res = await fetch(`${CRM_BASE}/ventas/${ventaId}`, {
     method: 'DELETE',
@@ -326,6 +344,19 @@ export async function crmUploadComprobante(clienteId, file, usuario = 'admin') {
 }
 
 // ── Pedidos de la tienda publica ───────────────────────────────────────────────
+
+export async function crmFetchDrops() {
+  const res = await fetch(`${CRM_BASE}/drops`, { headers: adminHeaders() })
+  return handleResponse(res)
+}
+
+export async function crmFetchHistorialDrop(clienteId, drop) {
+  const res = await fetch(
+    `${CRM_BASE}/clientes/${clienteId}/historial?drop=${encodeURIComponent(drop)}`,
+    { headers: adminHeaders() },
+  )
+  return handleResponse(res)
+}
 
 export async function crmFetchPedidos({ estado = '', q = '' } = {}) {
   const params = new URLSearchParams()

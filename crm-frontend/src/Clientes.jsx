@@ -6,11 +6,14 @@ import {
   crmCreateCliente,
   crmDeleteCliente,
   crmDeleteClientes,
+  crmEditarVenta,
   crmFetchAbonos,
   crmFetchCatalogo,
   crmFetchCliente,
   crmFetchClientes,
   crmFetchComprobantes,
+  crmFetchDrops,
+  crmFetchHistorialDrop,
   crmFetchVentas,
   crmImportarHistorico,
   crmUpdateCliente,
@@ -122,6 +125,10 @@ const css = `
   .crm-amount-paid { font-size: var(--size-xs); color: #15803d; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; }
   .crm-amount-pending { font-size: var(--size-xs); color: #b91c1c; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; }
   .crm-section-divider { border-top: 1px solid var(--grey-200); margin-top: 1.5rem; padding-top: 1.5rem; }
+  .crm-sale-edit { border: 1px solid var(--black); padding: 0.9rem; margin-top: 0.75rem; }
+  .crm-field-label { display: block; font-size: var(--size-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey-600); }
+  .crm-field-label .crm-input { margin-top: 0.25rem; }
+  .crm-archive-note { border: 1px solid #f0c36d; background: #fdf6e3; color: #7a5b00; padding: 0.6rem 0.75rem; font-size: var(--size-xs); letter-spacing: 0.04em; }
   .crm-cart-row { display: grid; grid-template-columns: 44px 1fr auto; gap: 0.7rem; border-top: 1px solid var(--grey-200); padding: 0.6rem 0; align-items: center; }
   .crm-catalog-list { max-height: 260px; overflow: auto; border: 1px solid var(--grey-200); }
   .crm-catalog-product { border-top: 1px solid var(--grey-200); padding: 0.7rem; display: grid; grid-template-columns: 58px 1fr; gap: 0.75rem; }
@@ -215,6 +222,15 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
   const [catalogPickerOpen, setCatalogPickerOpen] = useState(false)
 
   const [abonoForm, setAbonoForm] = useState({ monto: '', metodo: 'desconocido', moneda: 'usd', nota: '' })
+  // Edicion de una compra ya registrada (corregir un precio sin anularla).
+  const [saleEdit, setSaleEdit] = useState(null)
+  const [savingSale, setSavingSale] = useState(false)
+
+  // Drops archivados (Drop 1): solo lectura, no suman en saldos.
+  const [drops, setDrops] = useState({ activo: '', drops: [] })
+  const [dropHistory, setDropHistory] = useState(null)
+  const [loadingHistory, setLoadingHistory] = useState(false)
+
   const [importText, setImportText] = useState('')
   const [importing, setImporting] = useState(false)
   const [importResult, setImportResult] = useState(null)
@@ -269,6 +285,16 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
     }, 220)
     return () => window.clearTimeout(timer)
   }, [active, catalogRevision, usuario, catalogSearch, showToast])
+
+  useEffect(() => {
+    if (!active || !usuario) return
+    crmFetchDrops().then(setDrops).catch(() => setDrops({ activo: '', drops: [] }))
+  }, [active, usuario])
+
+  const archivedDrops = useMemo(
+    () => (drops.drops || []).filter(drop => !drop.activo),
+    [drops],
+  )
 
   const cartTotal = useMemo(
     () => cart.reduce((sum, item) => sum + Number(item.precio_unitario || 0) * Number(item.cantidad || 0), 0),
@@ -395,6 +421,66 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
       onCatalogChanged?.()
       showToast('Compra registrada y stock descontado')
     } catch (err) { showToast(err.message, 'error') }
+  }
+
+  function startEditSale(venta) {
+    setSaleEdit({
+      id: venta.id,
+      nota: venta.nota || '',
+      items: venta.items.map(item => ({
+        key: item.id,
+        producto_id: item.producto_id,
+        variante_id: item.variante_id,
+        talla: item.talla,
+        producto_nombre: item.producto_nombre,
+        color: item.color,
+        imagen: item.imagen,
+        cantidad: item.cantidad,
+        precio_unitario: item.precio_unitario,
+      })),
+    })
+  }
+
+  async function handleSaveSaleEdit() {
+    if (!saleEdit || saleEdit.items.length === 0) return
+    setSavingSale(true)
+    try {
+      await crmEditarVenta(saleEdit.id, {
+        usuario,
+        nota: saleEdit.nota,
+        items: saleEdit.items.map(item => ({
+          producto_id: item.producto_id,
+          variante_id: item.variante_id,
+          talla: item.talla,
+          cantidad: Number(item.cantidad),
+          precio_unitario: Number(item.precio_unitario),
+        })),
+      })
+      setSaleEdit(null)
+      await Promise.all([
+        refreshDetail(selected.id),
+        refreshClients(),
+        crmFetchCatalogo(catalogSearch).then(setCatalog),
+      ])
+      onCatalogChanged?.()
+      showToast('Compra actualizada y stock ajustado')
+    } catch (err) {
+      showToast(err.message, 'error')
+    } finally {
+      setSavingSale(false)
+    }
+  }
+
+  async function openDropHistory(dropName) {
+    if (!selected) return
+    setLoadingHistory(true)
+    try {
+      setDropHistory(await crmFetchHistorialDrop(selected.id, dropName))
+    } catch (err) {
+      showToast(err.message, 'error')
+    } finally {
+      setLoadingHistory(false)
+    }
   }
 
   async function handleCancelSale(saleId) {
@@ -662,14 +748,103 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
                             {venta.estado === 'anulada' && (
                               <p className="crm-mini-meta" style={{ marginTop: '0.4rem', color: '#b91c1c', textTransform: 'uppercase', letterSpacing: '0.08em', fontSize: 'var(--size-xs)' }}>Anulada</p>
                             )}
-                            {venta.estado === 'activa' && (
-                              <button className="crm-btn crm-btn--danger" style={{ marginTop: '0.75rem' }} onClick={() => handleCancelSale(venta.id)}>
-                                Anular y reponer stock
-                              </button>
+                            {venta.estado === 'activa' && saleEdit?.id === venta.id && (
+                              <div className="crm-sale-edit">
+                                <p className="crm-title" style={{ marginTop: 0 }}>Editar compra</p>
+                                <p className="crm-mini-meta">
+                                  Cambia cantidad o precio. Al guardar, el stock se ajusta solo por la diferencia
+                                  y la compra conserva su fecha.
+                                </p>
+                                {saleEdit.items.map(item => (
+                                  <div key={item.key} className="crm-cart-row" style={{ marginTop: '0.6rem' }}>
+                                    <img className="crm-thumb" src={item.imagen} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />
+                                    <div>
+                                      <p className="crm-mini-title">{item.producto_nombre}</p>
+                                      <p className="crm-mini-meta">{item.color} / {item.talla}</p>
+                                      <div className="crm-form-grid" style={{ marginTop: '0.45rem' }}>
+                                        <label className="crm-field-label">
+                                          Cantidad
+                                          <input
+                                            className="crm-input" type="number" min="1" value={item.cantidad}
+                                            onChange={e => setSaleEdit(prev => ({
+                                              ...prev,
+                                              items: prev.items.map(row => row.key === item.key ? { ...row, cantidad: e.target.value } : row),
+                                            }))}
+                                          />
+                                        </label>
+                                        <label className="crm-field-label">
+                                          Precio
+                                          <input
+                                            className="crm-input" type="number" min="0" step="0.01" value={item.precio_unitario}
+                                            onChange={e => setSaleEdit(prev => ({
+                                              ...prev,
+                                              items: prev.items.map(row => row.key === item.key ? { ...row, precio_unitario: e.target.value } : row),
+                                            }))}
+                                          />
+                                        </label>
+                                      </div>
+                                    </div>
+                                    <button
+                                      className="crm-btn"
+                                      disabled={saleEdit.items.length === 1}
+                                      title={saleEdit.items.length === 1 ? 'Una compra no puede quedarse sin prendas: anulala' : 'Quitar esta prenda'}
+                                      onClick={() => setSaleEdit(prev => ({ ...prev, items: prev.items.filter(row => row.key !== item.key) }))}
+                                    >
+                                      Quitar
+                                    </button>
+                                  </div>
+                                ))}
+                                <input
+                                  className="crm-input" style={{ marginTop: '0.6rem' }} placeholder="Nota"
+                                  value={saleEdit.nota}
+                                  onChange={e => setSaleEdit(prev => ({ ...prev, nota: e.target.value }))}
+                                />
+                                <div className="crm-actions" style={{ marginTop: '0.75rem', justifyContent: 'space-between' }}>
+                                  <span className="crm-mini-title">
+                                    Nuevo total {formatPrice(saleEdit.items.reduce((sum, row) => sum + Number(row.precio_unitario || 0) * Number(row.cantidad || 0), 0))}
+                                  </span>
+                                  <span>
+                                    <button className="crm-btn" onClick={() => setSaleEdit(null)}>Cancelar</button>
+                                    <button className="crm-btn crm-btn--primary" style={{ marginLeft: '0.5rem' }} onClick={handleSaveSaleEdit} disabled={savingSale}>
+                                      {savingSale ? 'Guardando...' : 'Guardar cambios'}
+                                    </button>
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                            {venta.estado === 'activa' && saleEdit?.id !== venta.id && (
+                              <div className="crm-actions" style={{ marginTop: '0.75rem' }}>
+                                <button className="crm-btn crm-btn--primary" onClick={() => startEditSale(venta)}>
+                                  Editar
+                                </button>
+                                <button className="crm-btn crm-btn--danger" onClick={() => handleCancelSale(venta.id)}>
+                                  Anular y reponer stock
+                                </button>
+                              </div>
                             )}
                           </article>
                         ))}
                       </div>
+                      {archivedDrops.length > 0 && (
+                        <div className="crm-section-divider">
+                          <p className="crm-title">Drops archivados</p>
+                          <p className="crm-mini-meta">
+                            No cuentan en el saldo ni en el dashboard. Se guardan solo como consulta.
+                          </p>
+                          <div className="crm-actions" style={{ marginTop: '0.5rem' }}>
+                            {archivedDrops.map(drop => (
+                              <button
+                                key={drop.nombre}
+                                className="crm-btn"
+                                onClick={() => openDropHistory(drop.nombre)}
+                                disabled={loadingHistory}
+                              >
+                                Historial {drop.nombre}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -818,6 +993,76 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
             <div className="crm-actions" style={{ justifyContent: 'space-between' }}>
               <span className="crm-mini-title">{cart.length} prendas seleccionadas</span>
               <button className="crm-btn crm-btn--primary" onClick={() => setCatalogPickerOpen(false)}>Listo</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {dropHistory && (
+        <div className="crm-modal-backdrop" onClick={() => setDropHistory(null)}>
+          <div className="crm-modal" onClick={e => e.stopPropagation()}>
+            <div className="crm-drawer-title-row">
+              <span className="crm-drawer-name">
+                {dropHistory.nombre} — {dropHistory.drop}
+              </span>
+              <button className="crm-icon-btn" onClick={() => setDropHistory(null)} title="Cerrar">x</button>
+            </div>
+
+            <p className="crm-archive-note">
+              {dropHistory.aviso} Este drop esta archivado: no suma en el saldo del cliente ni en el dashboard.
+            </p>
+
+            <div className="crm-metrics-row">
+              <div className="crm-metric-inline"><span>Comprado</span><strong>{formatPrice(dropHistory.total_comprado)}</strong></div>
+              <div className="crm-metric-inline"><span>Abonado</span><strong>{formatPrice(dropHistory.total_abonado)}</strong></div>
+              <div className="crm-metric-inline">
+                <span>Saldo registrado</span>
+                <strong className={`crm-debt ${debtClass(dropHistory.saldo)}`}>{debtLabel(dropHistory.saldo)}</strong>
+              </div>
+            </div>
+
+            <div>
+              <p className="crm-title">Compras ({dropHistory.ventas.length})</p>
+              {dropHistory.ventas.length === 0 ? (
+                <p className="crm-mini-meta">Sin compras en este drop.</p>
+              ) : dropHistory.ventas.map(venta => (
+                <article key={venta.id} className={`crm-sale ${venta.estado === 'anulada' ? 'cancelled' : ''}`}>
+                  <div className="crm-sale-head">
+                    <div>
+                      <p className="crm-mini-title">Compra {venta.estado === 'anulada' ? 'anulada' : 'activa'}</p>
+                      <p className="crm-sale-date">{niceDate(venta.creada_en)}</p>
+                    </div>
+                    <span className="crm-mini-title">{formatPrice(venta.total)}</span>
+                  </div>
+                  {venta.items.map(item => (
+                    <div key={item.id} className="crm-item-line">
+                      <div className="crm-item-main">
+                        <p className="crm-mini-title">{item.producto_nombre}</p>
+                        <p className="crm-mini-meta">{saleItemMeta(item)}</p>
+                      </div>
+                      <span className="crm-mini-title crm-item-price">{formatPrice(item.subtotal)}</span>
+                    </div>
+                  ))}
+                </article>
+              ))}
+            </div>
+
+            <div className="crm-section-divider">
+              <p className="crm-title">Abonos ({dropHistory.abonos.length})</p>
+              {dropHistory.abonos.length === 0 ? (
+                <p className="crm-mini-meta">Sin abonos en este drop.</p>
+              ) : dropHistory.abonos.map(abono => (
+                <div key={abono.id} className="crm-item-line">
+                  <div className="crm-item-main">
+                    <p className="crm-mini-title">{formatPaymentAmount(abono.monto, abono.moneda)}</p>
+                    <p className="crm-mini-meta">{abono.metodo} / {niceDate(abono.creado_en)}{abono.nota ? ` / ${abono.nota}` : ''}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="crm-actions" style={{ justifyContent: 'flex-end' }}>
+              <button className="crm-btn crm-btn--primary" onClick={() => setDropHistory(null)}>Cerrar</button>
             </div>
           </div>
         </div>

@@ -6,7 +6,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { adminFetchProducts, adminFetchHistory, adminPublishDraft, adminFetchInventory, formatPrice } from '../api/catalog'
+import { adminFetchProducts, adminFetchHistory, adminPublishDraft, adminFetchInventory, adminUpdateProduct, formatPrice } from '../api/catalog'
 import InventoryModal from './InventoryModal'
 
 const TALLAS_GLOBALES = ['XS', 'S', 'M', 'L', 'XL']
@@ -263,6 +263,67 @@ const css = `
   }
 
   /* Inventory button on product cards */
+  /* ── Editar ficha de producto ─────────────────────────────────────────── */
+  .adm-edit-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem; z-index: 300;
+  }
+  .adm-edit {
+    width: min(560px, 100%); max-height: calc(100vh - 2rem); overflow-y: auto;
+    background: var(--white); border: 1px solid var(--grey-200); padding: 1.25rem;
+    display: flex; flex-direction: column; gap: 0.85rem;
+  }
+  .adm-edit__title { font-size: var(--size-lg); letter-spacing: 0.04em; text-transform: uppercase; }
+  .adm-edit__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .adm-edit__field { display: flex; flex-direction: column; gap: 0.25rem; }
+  .adm-edit__label {
+    font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--grey-600);
+  }
+  .adm-edit__input, .adm-edit__select, .adm-edit__textarea {
+    width: 100%; border: 1px solid var(--grey-200); background: var(--white);
+    font-family: var(--font); font-size: var(--size-sm); padding: 0.6rem 0.7rem; outline: none;
+  }
+  .adm-edit__textarea { min-height: 80px; resize: vertical; }
+  .adm-edit__input:focus, .adm-edit__select:focus, .adm-edit__textarea:focus { border-color: var(--black); }
+  .adm-edit__sizes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .adm-edit__size {
+    padding: 0.35rem 0.7rem; border: 1px solid var(--grey-200); background: var(--white);
+    font-size: 0.65rem; letter-spacing: 0.1em; cursor: pointer;
+  }
+  .adm-edit__size--on { border-color: var(--black); background: var(--black); color: var(--white); }
+  .adm-edit__actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+  .adm-edit__btn {
+    padding: 0.6rem 1.1rem; border: 1px solid var(--grey-200); background: var(--white);
+    font-family: var(--font); font-size: 0.65rem; letter-spacing: 0.12em;
+    text-transform: uppercase; cursor: pointer;
+  }
+  .adm-edit__btn--primary { background: var(--black); color: var(--white); border-color: var(--black); }
+  .adm-edit__btn:disabled { opacity: 0.5; cursor: default; }
+  .adm-edit__note { font-size: 0.65rem; color: var(--grey-600); line-height: 1.5; }
+
+  .adm-edit-btn {
+    position: absolute;
+    bottom: 0.6rem;
+    right: 0.6rem;
+    z-index: 10;
+    padding: 0.3rem 0.65rem;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(4px);
+    border: 1px solid var(--grey-200);
+    font-family: var(--font);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--black);
+    cursor: pointer;
+    opacity: 0;
+    transition: background 200ms ease, border-color 200ms ease, opacity 200ms ease;
+  }
+  .product-card:hover .adm-edit-btn { opacity: 1; }
+  .adm-edit-btn:hover { background: var(--black); color: var(--white); border-color: var(--black); }
+  @media (hover: none) { .adm-edit-btn { opacity: 1; } }
+
   .adm-inv-btn {
     position: absolute;
     bottom: 0.6rem;
@@ -318,6 +379,163 @@ function Toast({ msg, type, onDone }) {
 }
 
 // ── Admin Panel (Contenedor Principal) ─────────────────────────────────────────
+/**
+ * Editar la ficha de un producto sin borrarlo y volver a subirlo.
+ *
+ * Guarda directo contra la base (PUT /admin/products/{id}), no pasa por el
+ * borrador de "Guardar (n)": ese flujo es solo para el interruptor de
+ * disponible/agotada.
+ *
+ * El stock no se toca aqui — eso sigue en "Inventario" —, ni la imagen, ni la
+ * referencia, ni el precio de coste, ni el drop del producto.
+ */
+function ProductEditModal({ producto, onCancel, onSaved, onError }) {
+  const [form, setForm] = useState(() => ({
+    nombre: producto.nombre || '',
+    precio: producto.precio ?? 0,
+    categoria: producto.categoria || 'sin_categoria',
+    genero: producto.genero || 'mujer',
+    marca: producto.marca || '',
+    descripcion: producto.descripcion || '',
+    tallas: [...(producto.tallas || [])],
+    disponible: Boolean(producto.disponible),
+  }))
+  const [saving, setSaving] = useState(false)
+
+  const set = (campo, valor) => setForm(prev => ({ ...prev, [campo]: valor }))
+  const toggleTalla = (talla) => setForm(prev => {
+    if (prev.tallas.includes(talla)) {
+      return { ...prev, tallas: prev.tallas.filter(t => t !== talla) }
+    }
+    // Se reordena por el orden canonico, pero las tallas que no estan en
+    // TALLAS_GLOBALES (p. ej. "UNICA", del importador) se conservan al final.
+    const conocidas = TALLAS_GLOBALES.filter(t => t === talla || prev.tallas.includes(t))
+    const otras = prev.tallas.filter(t => !TALLAS_GLOBALES.includes(t))
+    return { ...prev, tallas: [...conocidas, ...otras] }
+  })
+
+  const precioValido = form.precio !== '' && Number(form.precio) >= 0 && !Number.isNaN(Number(form.precio))
+  const puedeGuardar = form.nombre.trim() !== '' && precioValido && !saving
+
+  async function handleSave() {
+    if (!puedeGuardar) return
+    setSaving(true)
+    try {
+      const guardado = await adminUpdateProduct(producto.id, {
+        ...form,
+        nombre: form.nombre.trim(),
+        precio: Number(form.precio),
+        marca: form.marca.trim(),
+        // La imagen se mantiene: este formulario no la cambia.
+        imagen: producto.imagen || '',
+      })
+      onSaved(guardado)
+    } catch (e) {
+      onError(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="adm-edit-backdrop" onClick={onCancel}>
+      <div className="adm-edit" onClick={e => e.stopPropagation()}>
+        <p className="adm-edit__title">Editar {producto.id}</p>
+
+        <div className="adm-edit__field">
+          <label className="adm-edit__label" htmlFor="adm-edit-nombre">Nombre</label>
+          <input
+            id="adm-edit-nombre" className="adm-edit__input" value={form.nombre}
+            onChange={e => set('nombre', e.target.value)}
+          />
+        </div>
+
+        <div className="adm-edit__grid">
+          <div className="adm-edit__field">
+            <label className="adm-edit__label" htmlFor="adm-edit-precio">Precio (USD)</label>
+            <input
+              id="adm-edit-precio" className="adm-edit__input" type="number" min="0" step="0.01"
+              value={form.precio} onChange={e => set('precio', e.target.value)}
+            />
+          </div>
+          <div className="adm-edit__field">
+            <label className="adm-edit__label" htmlFor="adm-edit-marca">Marca</label>
+            <input
+              id="adm-edit-marca" className="adm-edit__input" value={form.marca}
+              onChange={e => set('marca', e.target.value)}
+            />
+          </div>
+          <div className="adm-edit__field">
+            <label className="adm-edit__label" htmlFor="adm-edit-genero">Genero</label>
+            <select
+              id="adm-edit-genero" className="adm-edit__select" value={form.genero}
+              onChange={e => set('genero', e.target.value)}
+            >
+              <option value="mujer">Mujer</option>
+              <option value="hombre">Hombre</option>
+              <option value="unisex">Unisex</option>
+            </select>
+          </div>
+          <div className="adm-edit__field">
+            <label className="adm-edit__label" htmlFor="adm-edit-categoria">Categoria</label>
+            <input
+              id="adm-edit-categoria" className="adm-edit__input" value={form.categoria}
+              onChange={e => set('categoria', e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="adm-edit__field">
+          <span className="adm-edit__label">Tallas de la ficha</span>
+          <div className="adm-edit__sizes">
+            {TALLAS_GLOBALES.map(talla => (
+              <button
+                key={talla} type="button"
+                className={`adm-edit__size ${form.tallas.includes(talla) ? 'adm-edit__size--on' : ''}`}
+                onClick={() => toggleTalla(talla)}
+              >
+                {talla}
+              </button>
+            ))}
+          </div>
+          <p className="adm-edit__note">
+            Son las tallas que lista la ficha. El stock real de cada color se cambia en "Inventario".
+          </p>
+        </div>
+
+        <div className="adm-edit__field">
+          <label className="adm-edit__label" htmlFor="adm-edit-desc">Descripcion</label>
+          <textarea
+            id="adm-edit-desc" className="adm-edit__textarea" value={form.descripcion}
+            onChange={e => set('descripcion', e.target.value)}
+          />
+        </div>
+
+        <label className="adm-edit__note" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <input
+            type="checkbox" checked={form.disponible}
+            onChange={e => set('disponible', e.target.checked)}
+          />
+          Visible en la tienda
+        </label>
+
+        <p className="adm-edit__note">
+          Los cambios se publican al guardar. La imagen, la referencia, el precio de coste y el drop
+          del producto no se tocan.
+        </p>
+
+        <div className="adm-edit__actions">
+          <button className="adm-edit__btn" onClick={onCancel} disabled={saving}>Cancelar</button>
+          <button className="adm-edit__btn adm-edit__btn--primary" onClick={handleSave} disabled={!puedeGuardar}>
+            {saving ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
 function AdminPanel({ active = true, catalogRevision = 0, usuario, onCatalogChanged }) {
   const [productos, setProductos] = useState([])
   const [selectedProduct, setSelectedProduct] = useState(null)
@@ -331,6 +549,7 @@ function AdminPanel({ active = true, catalogRevision = 0, usuario, onCatalogChan
   const [toast, setToast] = useState(null)
   const [error, setError] = useState(null)
   const [inventoryProduct, setInventoryProduct] = useState(null)
+  const [editingProduct, setEditingProduct] = useState(null)
   const [loadedRevision, setLoadedRevision] = useState(null)
 
   const showToast = useCallback((msg, type = 'success') => {
@@ -401,6 +620,14 @@ function AdminPanel({ active = true, catalogRevision = 0, usuario, onCatalogChan
     setPendingEvents(prev => [newEvent, ...prev])
     showToast(`${producto.nombre} — ${accionText}`, 'success')
   }, [showToast, usuario])
+
+  const handleProductSaved = useCallback((guardado) => {
+    setProductos(prev => prev.map(p => (p.id === guardado.id ? { ...p, ...guardado } : p)))
+    setSelectedProduct(prev => (prev && prev.id === guardado.id ? { ...prev, ...guardado } : prev))
+    setEditingProduct(null)
+    onCatalogChanged?.()
+    showToast(`${guardado.nombre} actualizada`, 'success')
+  }, [onCatalogChanged, showToast])
 
   const handleUndo = useCallback((itemHistorial) => {
     handleToggle({
@@ -528,6 +755,13 @@ function AdminPanel({ active = true, catalogRevision = 0, usuario, onCatalogChan
 
             <h1 className="product-page__name">{selectedProduct.nombre}</h1>
             <p className="product-page__price">{formatPrice(selectedProduct.precio)}</p>
+            <button
+              className="adm-edit__btn"
+              style={{ alignSelf: 'flex-start', margin: '0.25rem 0 0.75rem' }}
+              onClick={() => setEditingProduct(selectedProduct)}
+            >
+              Editar ficha
+            </button>
             <p className="product-page__description">{selectedProduct.descripcion}</p>
 
             <div className="product-page__sizes">
@@ -613,6 +847,13 @@ function AdminPanel({ active = true, catalogRevision = 0, usuario, onCatalogChan
                     >
                       Inventario
                     </button>
+                    <button
+                      className="adm-edit-btn"
+                      onClick={(e) => { e.stopPropagation(); setEditingProduct(p) }}
+                      title="Editar nombre, precio, tallas..."
+                    >
+                      Editar
+                    </button>
                   </div>
                   <div className="product-card__info">
                     <p className="product-card__name">{p.nombre}</p>
@@ -630,6 +871,15 @@ function AdminPanel({ active = true, catalogRevision = 0, usuario, onCatalogChan
             </div>
           )}
         </main>
+      )}
+
+      {editingProduct && (
+        <ProductEditModal
+          producto={editingProduct}
+          onCancel={() => setEditingProduct(null)}
+          onSaved={handleProductSaved}
+          onError={(msg) => showToast(msg, 'error')}
+        />
       )}
 
       {toast && (
