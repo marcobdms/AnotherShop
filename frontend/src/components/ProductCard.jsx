@@ -20,40 +20,51 @@ function HeartIcon({ filled }) {
   )
 }
 
-// Llama estilo "clay" (plastilina), no emoji: dos lenguas asimetricas con
-// quiebre (flicker) para que se lea como fuego y no como una gota/diamante.
+// Llama estilo "clay" (plastilina) de 3 capas, con la base en "dedos" y un
+// par de chispas sueltas — inspirada en el look 3D que pidio el usuario,
+// dibujada desde cero (no es la imagen de stock que mando de referencia).
 function FireIcon() {
   return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
+    <svg viewBox="0 0 64 70" aria-hidden="true">
       <defs>
-        <linearGradient id="fire-outer" x1="24" y1="6" x2="24" y2="41" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FF8A3D" />
-          <stop offset="0.55" stopColor="#FF5B28" />
-          <stop offset="1" stopColor="#D93214" />
+        <linearGradient id="fire-outer" x1="20" y1="8" x2="40" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFB23D" />
+          <stop offset="0.45" stopColor="#FF6A2A" />
+          <stop offset="1" stopColor="#E23A12" />
         </linearGradient>
-        <linearGradient id="fire-inner" x1="24" y1="15" x2="24" y2="41" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FFE17A" />
-          <stop offset="1" stopColor="#FF9A3D" />
+        <linearGradient id="fire-middle" x1="22" y1="22" x2="38" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFC94D" />
+          <stop offset="1" stopColor="#FF7A1F" />
         </linearGradient>
-        <radialGradient id="fire-shine" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
+        <linearGradient id="fire-inner" x1="26" y1="36" x2="34" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFF2A8" />
+          <stop offset="1" stopColor="#FFC63D" />
+        </linearGradient>
+        <radialGradient id="fire-shine" cx="0.35" cy="0.3" r="0.6">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.65" />
           <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
         </radialGradient>
-        <filter id="fire-shadow" x="-50%" y="-50%" width="200%" height="200%">
-          <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" floodColor="#B9360F" floodOpacity="0.35" />
+        <filter id="fire-shadow" x="-60%" y="-60%" width="220%" height="220%">
+          <feDropShadow dx="0" dy="1.5" stdDeviation="2" floodColor="#B9360F" floodOpacity="0.3" />
         </filter>
       </defs>
       <g filter="url(#fire-shadow)">
+        <path d="M52,8 C48.7,12.2 49.9,15.5 51.7,16.7 C52.3,14.9 54.7,14.3 52.9,11.9 C52.6,10.4 52.3,8.9 52,8 Z" fill="url(#fire-outer)" />
+        <path d="M11,27.8 C8.69,30.74 9.53,33.05 10.79,33.89 C11.21,32.63 12.89,32.21 11.63,30.53 C11.42,29.48 11.21,28.43 11,27.8 Z" fill="url(#fire-outer)" />
         <path
-          d="M24,41 C12.45,28.46 11.9,17.9 22.35,13.94 C23.45,10.64 21.69,9.98 22.79,8 C24.77,11.3 29.5,15.26 31.7,21.2 C35.55,30.44 33.35,39.02 24,41 Z"
+          d="M21,8 C11.12,19 17.7,25.5 19,35 C21.08,44 15.88,53 19.78,57.04 Q23.64,61.2 27.49,57.04 Q31.35,62.16 35.21,57.04 Q39.06,61.2 42.92,57.04 C43.7,46 46.04,35 36.16,26 C39.28,17 23.6,16 21,8 Z"
           fill="url(#fire-outer)"
         />
         <path
-          d="M25.5,41 C16.58,32.26 17.43,24.9 24.23,22.14 C25.08,19.84 26.05,19.38 26.9,18 C28.43,20.3 29.75,23.06 31.45,27.2 C34.42,33.64 32.73,39.62 25.5,41 Z"
+          d="M25.85,22.5 C19.13,30.42 23.28,35.1 24.16,41.94 C25.57,48.42 22.04,54.9 24.69,57.73 Q28.62,61.06 32.56,57.73 Q36.49,61.83 40.43,57.73 C40.96,49.86 42.55,41.94 35.83,35.46 C37.95,28.98 27.62,28.26 25.85,22.5 Z"
+          fill="url(#fire-middle)"
+        />
+        <path
+          d="M29.65,36 C25.5,41.06 27.49,44.05 28.04,48.42 C28.91,52.56 26.73,56.7 28.37,58.42 Q30.8,60.92 33.23,58.42 Q35.66,61.5 38.09,58.42 C38.41,53.48 39.4,48.42 35.25,44.28 C36.56,40.14 30.74,39.68 29.65,36 Z"
           fill="url(#fire-inner)"
         />
       </g>
-      <ellipse cx="19" cy="20" rx="3.4" ry="4.6" fill="url(#fire-shine)" transform="rotate(-20 19 20)" />
+      <ellipse cx="23" cy="20" rx="5.5" ry="8.5" fill="url(#fire-shine)" transform="rotate(-18 23 20)" />
     </svg>
   )
 }
@@ -190,8 +201,9 @@ export default function ProductCard({ producto, isFavorite = false, onFavoriteCl
         {!producto.disponible && <div className="sold-out-overlay">Agotado</div>}
         {!producto.disponible && <span className="product-card__badge">Agotado</span>}
         {producto.disponible && producto.trending && (
-          <span className="product-card__fire" aria-label="Se esta vendiendo">
+          <span className="product-card__fire" tabIndex={0} aria-label="Esta prenda se esta vendiendo">
             <FireIcon />
+            <span className="product-card__fire-tip" aria-hidden="true">Esta prenda se está vendiendo</span>
           </span>
         )}
 
@@ -238,6 +250,9 @@ export default function ProductCard({ producto, isFavorite = false, onFavoriteCl
         </div>
         {brandLabel && (
           <p className="product-card__brand">{brandLabel}</p>
+        )}
+        {producto.disponible && producto.trending && (
+          <p className="product-card__trending-label">Se está vendiendo</p>
         )}
         {producto.disponible
           ? <p className="product-card__price">{formatPrice(producto.precio)}</p>

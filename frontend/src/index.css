@@ -1106,6 +1106,54 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
   height: 26px;
 }
 
+/* Tooltip del fuego: solo en dispositivos con hover real (mouse), nunca en
+   touch, donde se queda "pegado" tras el tap. En movil la info la da el
+   texto fijo de abajo (.product-card__trending-label). */
+.product-card__fire-tip {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  white-space: nowrap;
+  background: var(--black, #0a0a0a);
+  color: var(--white, #fff);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.4rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+  z-index: 20;
+}
+.product-card__fire-tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--black, #0a0a0a);
+}
+@media (hover: hover) and (pointer: fine) {
+  .product-card__fire:hover .product-card__fire-tip,
+  .product-card__fire:focus-visible .product-card__fire-tip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* Texto fijo "Se esta vendiendo": funciona igual en mobile (sin hover) y en
+   desktop, debajo del nombre/marca del producto. */
+.product-card__trending-label {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #E8381A;
+}
+
 
 /* Sin resultados */
 .no-results {

@@ -319,8 +319,27 @@ def load_inventory() -> dict[str, dict[str, Any]]:
         return _inventory_map(connection)
 
 
+def _manual_trending_ids(connection: Connection) -> set[str]:
+    """Curaduria manual pedida por el usuario (2026-12-12): las camisetas de
+    Abercrombie y las de Mango con el logo al frente se venden bien en la
+    vida real, aunque el CRM todavia tenga pocas ventas de prueba cargadas
+    para reflejarlo por si solo. Se suma al calculo automatico, no lo
+    reemplaza.
+    """
+    rows = connection.execute(
+        text(
+            "select id from public.productos where disponible = true and ("
+            "marca = 'A&F' or ("
+            "marca = 'MNG' and (nombre ilike 'CAMISETA%LOGO%' or nombre ilike 'CAMISA%LOGO%')"
+            "))"
+        )
+    )
+    return {r.id for r in rows}
+
+
 def trending_product_ids(minimo: Optional[int] = None) -> set[str]:
-    """Productos que se estan vendiendo (o ya se vendieron) en el drop activo.
+    """Productos que se estan vendiendo (o ya se vendieron) en el drop activo,
+    mas la curaduria manual de `_manual_trending_ids`.
 
     Se cuenta por unidades vendidas, no por numero de ventas, asi una venta de
     3 prendas pesa igual que 3 ventas de 1. El umbral evita que "trending" sea
@@ -340,7 +359,7 @@ def trending_product_ids(minimo: Optional[int] = None) -> set[str]:
             ),
             {"drop": drop_activo(), "minimo": umbral},
         )
-        return {r.producto_id for r in rows}
+        return {r.producto_id for r in rows} | _manual_trending_ids(connection)
 
 
 def get_product(product_id: str) -> Optional[dict[str, Any]]:
