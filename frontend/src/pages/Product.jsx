@@ -14,6 +14,7 @@ import { useFavorites } from '../hooks/useFavorites'
 import { setCartLine } from '../hooks/useCart'
 import { useExitNavigate } from '../hooks/useExitNavigate'
 import Footer from '../components/Footer'
+import FireIcon from '../components/FireIcon'
 import { getProductBrandLabel } from '../utils/brand'
 
 function HeartIcon({ filled }) {
@@ -216,6 +217,13 @@ export default function Product() {
           {/* Marca */}
           {brandLabel && (
             <p className="product-page__brand">{brandLabel}</p>
+          )}
+
+          {producto.disponible && producto.trending && (
+            <p className="product-page__trending">
+              <span className="product-page__trending-icon"><FireIcon /></span>
+              Se está vendiendo
+            </p>
           )}
 
           {/* Precio + corazón */}

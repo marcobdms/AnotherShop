@@ -158,6 +158,7 @@ class ProductoDetalle(BaseModel):
     marca: str = ""
     variantes: list[VarianteColorPublic] = []
     skus: list[str] = []
+    trending: bool = False
 
 
 class MetaTienda(BaseModel):
@@ -200,7 +201,7 @@ def get_products():
     summary="Detalle de un producto por ID",
 )
 def get_product(product_id: str):
-    productos = load_catalog()["productos"]
+    productos = _mark_trending(load_catalog()["productos"])
     inventory = load_inventory()
     for p in productos:
         if p["id"] == product_id:
