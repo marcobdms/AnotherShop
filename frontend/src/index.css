@@ -1363,6 +1363,12 @@ button { cursor: pointer; border: none; background: none; font-family: var(--fon
 
 .product-page__sizes-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
+.product-page__sizes-note {
+  margin: 0;
+  font-size: var(--size-xs);
+  color: var(--grey-400);
+}
+
 button.size-tag {
   font-size: var(--size-xs);
   letter-spacing: 0.1em;
@@ -1381,11 +1387,6 @@ button.size-tag--available {
 
 button.size-tag--available:hover {
   background: var(--grey-100);
-}
-
-button.size-tag--unavailable {
-  cursor: not-allowed;
-  opacity: 0.3;
 }
 
 button.size-tag--selected, button.size-tag--selected:hover {

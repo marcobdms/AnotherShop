@@ -135,11 +135,6 @@ export default function Product() {
 
   const isSingleVariantWithoutColor = hasVariantes && producto.variantes.length === 1 && (!producto.variantes[0].color || producto.variantes[0].color === 'Único')
 
-
-  const selectedVariante = hasVariantes
-    ? producto.variantes.find(v => v.color === selectedColor) || null
-    : null
-
   return (
     <>
       <main className="product-page">
@@ -271,47 +266,26 @@ export default function Product() {
             </div>
           )}
 
-          {/* Tallas */}
+          {/* Tallas — se muestran todas como seleccionables: el stock por
+              talla que reportan las vendedoras no es fiable, asi que ya no
+              se usa para bloquear tallas (ver product-page__sizes-note). */}
           <div className="product-page__sizes">
             <span className="product-page__sizes-label">Tallas disponibles</span>
             <div className="product-page__sizes-row">
-              {hasVariantes && selectedVariante ? (
-                // Modo inventario: tallas con stock real
-                ['XS', 'S', 'M', 'L', 'XL'].map(t => {
-                  const stock = selectedVariante.tallas?.[t] ?? 0
-                  const isAvailable = stock > 0
-                  const isSelected = selectedSize === t
-                  return (
-                    <button
-                      key={t}
-                      disabled={!isAvailable}
-                      onClick={() => isAvailable && setSelectedSize(t)}
-                      className={`size-tag ${isAvailable ? 'size-tag--available' : 'size-tag--unavailable'} ${isSelected ? 'size-tag--selected' : ''}`}
-                      title={isAvailable ? `${stock} uds.` : 'Sin stock'}
-                    >
-                      {t}
-                    </button>
-                  )
-                })
-              ) : (
-                // Modo legacy: sin inventario, usar descripcion
-                producto.tallas.map(t => {
-                  const availableSizesText = (producto.descripcion || '').toUpperCase()
-                  const isAvailable = new RegExp(`\\b${t}\\b`, 'i').test(availableSizesText)
-                  const isSelected = selectedSize === t
-                  return (
-                    <button
-                      key={t}
-                      disabled={!isAvailable}
-                      onClick={() => isAvailable && setSelectedSize(t)}
-                      className={`size-tag ${isAvailable ? 'size-tag--available' : 'size-tag--unavailable'} ${isSelected ? 'size-tag--selected' : ''}`}
-                    >
-                      {t}
-                    </button>
-                  )
-                })
-              )}
+              {(hasVariantes ? ['XS', 'S', 'M', 'L', 'XL'] : producto.tallas).map(t => {
+                const isSelected = selectedSize === t
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setSelectedSize(t)}
+                    className={`size-tag size-tag--available ${isSelected ? 'size-tag--selected' : ''}`}
+                  >
+                    {t}
+                  </button>
+                )
+              })}
             </div>
+            <p className="product-page__sizes-note">Puede que no haya talla de este producto.</p>
           </div>
 
           {/* Acciones */}
