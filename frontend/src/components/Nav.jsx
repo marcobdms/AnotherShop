@@ -38,6 +38,38 @@ function PackageIcon() {
   )
 }
 
+function HangerIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 7.5a2 2 0 1 1 2-2" />
+      <path d="M12 7.5v1.2L3.4 15a1.5 1.5 0 0 0 .9 2.7h15.4a1.5 1.5 0 0 0 .9-2.7L12 8.7" />
+    </svg>
+  )
+}
+
+function InfoIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 8h.01" />
+    </svg>
+  )
+}
+
+function CardIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2.5" y="5" width="19" height="14" rx="2" />
+      <path d="M2.5 10h19" />
+      <path d="M6.5 15h4" />
+    </svg>
+  )
+}
+
 function SearchIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
@@ -170,10 +202,16 @@ export default function Nav({ marca = 'ANOTHER NPC SHOP', user = null, isHome = 
       {/* Mobile dropdown menu */}
       <div className={`nav__mobile-menu ${menuOpen ? 'nav__mobile-menu--open' : ''}`}>
         <NavLink to="/catalogo" className={({ isActive }) => `nav__mobile-link ${isActive ? 'active' : ''}`}>
+          <span className="nav__mobile-icon"><HangerIcon /></span>
           Catálogo
         </NavLink>
         <NavLink to="/nosotros" className={({ isActive }) => `nav__mobile-link ${isActive ? 'active' : ''}`}>
+          <span className="nav__mobile-icon"><InfoIcon /></span>
           Nosotros
+        </NavLink>
+        <NavLink to="/metodos-de-pago" className={({ isActive }) => `nav__mobile-link ${isActive ? 'active' : ''}`}>
+          <span className="nav__mobile-icon"><CardIcon /></span>
+          Métodos de pago
         </NavLink>
         <Link
           to={user ? '/cuenta' : '/login'}

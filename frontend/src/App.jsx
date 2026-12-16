@@ -15,6 +15,7 @@ import Contacto from './pages/Contacto'
 import Pago from './pages/Pago'
 import Pedido from './pages/Pedido'
 import Seguimiento from './pages/Seguimiento'
+import MetodosPago from './pages/MetodosPago'
 import { useCatalog } from './hooks/useCatalog'
 import { useAuth } from './hooks/useAuth'
 import Clientes from './pages/Clientes'
@@ -136,6 +137,7 @@ function AppLayout() {
         <Route path="/gracias/:numero" element={<Pedido />} />
         <Route path="/pedido/:numero" element={<Pedido />} />
         <Route path="/seguimiento" element={<Seguimiento />} />
+        <Route path="/metodos-de-pago" element={<MetodosPago />} />
         <Route path="/login" element={<Login />} />
         <Route path="/cuenta" element={<Account />} />
         <Route path="/admin" element={<CrmRedirect path="/admin" />} />

@@ -1484,3 +1484,46 @@
     border-radius: 0;
   }
 }
+
+/* ── Pagina publica /metodos-de-pago ── */
+.pay-methods-page .pay-option__head {
+  justify-content: flex-start;
+}
+
+.pay-methods__chevron {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: auto;
+  border-right: 1px solid var(--grey-400);
+  border-bottom: 1px solid var(--grey-400);
+  transform: rotate(45deg);
+  transition: transform 180ms ease;
+}
+
+.pay-option--active .pay-methods__chevron {
+  transform: rotate(-135deg);
+}
+
+.pay-qr figcaption a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.pay-methods__copy-all {
+  margin-top: 1rem;
+  cursor: pointer;
+}
+
+/* En moviles estrechos la etiqueta va encima del valor: en una sola fila el
+   numero de cuenta quedaba partido en tres lineas junto al boton. */
+@media (max-width: 30rem) {
+  .pay-methods-page .pay-data {
+    flex-wrap: wrap;
+    row-gap: 0.2rem;
+  }
+
+  .pay-methods-page .pay-data__label {
+    flex: 0 0 100%;
+  }
+}

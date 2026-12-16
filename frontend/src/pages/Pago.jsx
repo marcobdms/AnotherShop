@@ -18,16 +18,9 @@ import {
 } from '../api/catalog'
 import Footer from '../components/Footer'
 import TransitionLink from '../components/TransitionLink'
+import { Copiar, ICONOS, PayIcon } from '../components/PayMethodParts'
 import { rememberOrder } from '../utils/orders'
 import './Checkout.css'
-
-// Icono junto al titulo de cada metodo. Efectivo va solo con texto, sin icono.
-const ICONOS = {
-  binance: { src: '/pay-icons/binance.webp' },
-  // El logo de PayPal ya lleva el nombre: el texto queda solo para lectores de pantalla
-  paypal: { src: '/pay-icons/paypal.webp', ancho: true, soloLogo: true },
-  pago_movil: { src: '/pay-icons/venezuela.webp', ancho: true, insignia: true },
-}
 
 const formatBs = (value) =>
   `${Number(value).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs`
@@ -64,28 +57,6 @@ function PagoSkeleton({ filas = 4 }) {
         </aside>
       </div>
     </main>
-  )
-}
-
-function Copiar({ valor }) {
-  const [copiado, setCopiado] = useState(false)
-  if (!valor) return null
-  return (
-    <button
-      className="copy"
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(valor)
-          setCopiado(true)
-          setTimeout(() => setCopiado(false), 1600)
-        } catch {
-          setCopiado(false)
-        }
-      }}
-    >
-      {copiado ? 'Copiado' : 'Copiar'}
-    </button>
   )
 }
 
@@ -246,14 +217,7 @@ export default function Pago() {
                       >
                         <span className="pay-option__radio" aria-hidden="true" />
                         <span className="pay-option__title">
-                          {ICONOS[m.id] && (
-                            <img
-                              className={`pay-icon${ICONOS[m.id].ancho ? ' pay-icon--wide' : ''}${ICONOS[m.id].insignia ? ' pay-icon--insignia' : ''}`}
-                              src={ICONOS[m.id].src}
-                              alt=""
-                              loading="lazy"
-                            />
-                          )}
+                          <PayIcon id={m.id} />
                           <span className={ICONOS[m.id]?.soloLogo ? 'sr-only' : undefined}>
                             {m.titulo || m.id}
                           </span>
