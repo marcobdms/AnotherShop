@@ -318,6 +318,12 @@ export async function crmCrearAbono(clienteId, abono) {
   return handleResponse(res)
 }
 
+// Tasas BCV del dia (publica): para convertir abonos en Bs/EUR a USD.
+export async function crmFetchTasas() {
+  const res = await fetch(`${BASE}/checkout/tasas`)
+  return handleResponse(res)
+}
+
 export async function crmFetchComprobantes(clienteId) {
   const res = await fetch(`${CRM_BASE}/clientes/${clienteId}/comprobantes`, {
     headers: adminHeaders(),

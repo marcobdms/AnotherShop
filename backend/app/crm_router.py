@@ -52,6 +52,10 @@ class AbonoIn(BaseModel):
     monto: float = Field(gt=0)
     metodo: str
     moneda: str = "usd"
+    # Un abono en Bs/EUR/USDT solo descuenta deuda si trae su equivalente en USD:
+    # o viene en monto_usd o se calcula con la tasa (Bs por USD, USD por EUR).
+    tasa: Optional[float] = Field(default=None, gt=0)
+    monto_usd: Optional[float] = Field(default=None, gt=0)
     usuario: str = "admin"
     nota: str = ""
 
@@ -205,7 +209,12 @@ def crm_list_payments(client_id: str):
 @router.post("/clientes/{client_id}/abonos", status_code=201)
 def crm_create_payment(client_id: str, body: AbonoIn):
     try:
-        return repository.create_payment(client_id, body.model_dump())
+        fields = body.model_dump()
+        if fields["monto_usd"] is None and fields["tasa"] and fields["moneda"] == "bs":
+            fields["monto_usd"] = round(fields["monto"] / fields["tasa"], 2)
+        elif fields["monto_usd"] is None and fields["tasa"] and fields["moneda"] == "eur":
+            fields["monto_usd"] = round(fields["monto"] * fields["tasa"], 2)
+        return repository.create_payment(client_id, fields)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 

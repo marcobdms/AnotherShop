@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   crmAnularVenta,
   crmCrearAbono,
+  crmFetchTasas,
   crmCrearVenta,
   crmCreateCliente,
   crmDeleteCliente,
@@ -180,6 +181,10 @@ function formatPaymentAmount(amount, currency = 'usd') {
   return `${Number(amount || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${code.toUpperCase()}`
 }
 
+const emptyAbono = { monto: '', metodo: 'desconocido', moneda: 'usd', nota: '' }
+
+const formatBs = (v) => `${Number(v).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs`
+
 function emptyClientForm() { return { nombre: '', telefono: '', notas: '' } }
 
 function productImage(product) {
@@ -221,7 +226,11 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
   const [cart, setCart] = useState([])
   const [catalogPickerOpen, setCatalogPickerOpen] = useState(false)
 
-  const [abonoForm, setAbonoForm] = useState({ monto: '', metodo: 'desconocido', moneda: 'usd', nota: '' })
+  const [abonoForm, setAbonoForm] = useState(emptyAbono)
+  // Tasas BCV del dia y la que se usa en el abono en curso (editable).
+  const [tasas, setTasas] = useState(null)
+  const [tasaOrigen, setTasaOrigen] = useState('eur')
+  const [tasaManual, setTasaManual] = useState('')
   // Edicion de una compra ya registrada (corregir un precio sin anularla).
   const [saleEdit, setSaleEdit] = useState(null)
   const [savingSale, setSavingSale] = useState(false)
@@ -262,6 +271,11 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
     setAbonos(paymentRows)
     setComprobantes(receiptRows)
   }, [])
+
+  useEffect(() => {
+    if (!active) return
+    crmFetchTasas().then(setTasas).catch(() => {})
+  }, [active])
 
   useEffect(() => {
     if (!active || !usuario) return
@@ -492,11 +506,39 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
     } catch (err) { showToast(err.message, 'error') }
   }
 
+  // Equivalente en USD del abono en curso. Bs: monto / tasa (Bs por USD).
+  // EUR: monto * (Bs por EUR / Bs por USD). USDT se toma 1:1.
+  const equivalente = (() => {
+    const monto = Number(abonoForm.monto) || 0
+    const m = abonoForm.moneda
+    if (m === 'usd') return { necesitaTasa: false }
+    if (m === 'usdt') return { necesitaTasa: false, usd: monto ? Number(monto.toFixed(2)) : 0 }
+    const bsPorUsd = Number(tasas?.usd) || 0
+    const bsPorEur = Number(tasas?.eur) || 0
+    if (m === 'eur') {
+      const tasa = bsPorUsd && bsPorEur ? bsPorEur / bsPorUsd : 0
+      return { necesitaTasa: true, tasa, usd: tasa && monto ? Number((monto * tasa).toFixed(2)) : 0 }
+    }
+    const tasa = tasaOrigen === 'manual' ? Number(tasaManual) || 0 : tasaOrigen === 'eur' ? bsPorEur : bsPorUsd
+    return { necesitaTasa: true, tasa, usd: tasa && monto ? Number((monto / tasa).toFixed(2)) : 0 }
+  })()
+
   async function handleCreatePayment() {
     if (!selected || !abonoForm.monto) return
+    if (equivalente.necesitaTasa && !equivalente.usd) {
+      showToast('Indica la tasa para convertir el abono a dolares', 'error')
+      return
+    }
     try {
-      await crmCrearAbono(selected.id, { ...abonoForm, monto: Number(abonoForm.monto), usuario })
-      setAbonoForm({ monto: '', metodo: 'desconocido', moneda: 'usd', nota: '' })
+      await crmCrearAbono(selected.id, {
+        ...abonoForm,
+        monto: Number(abonoForm.monto),
+        ...(equivalente.tasa ? { tasa: equivalente.tasa } : {}),
+        ...(equivalente.usd ? { monto_usd: equivalente.usd } : {}),
+        usuario,
+      })
+      setAbonoForm(emptyAbono)
+      setTasaManual('')
       await Promise.all([refreshDetail(selected.id), refreshClients()])
       onCatalogChanged?.()
       showToast('Abono registrado')
@@ -860,6 +902,7 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
                           <option value="zelle">Zelle</option>
                           <option value="binance">Binance</option>
                           <option value="paypal">PayPal</option>
+                          <option value="pago_movil">Pago móvil</option>
                         </select>
                         <select className="crm-select" value={abonoForm.moneda} onChange={e => setAbonoForm({ ...abonoForm, moneda: e.target.value })}>
                           <option value="usd">USD</option>
@@ -868,6 +911,27 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
                           <option value="usdt">USDT</option>
                         </select>
                       </div>
+                      {abonoForm.moneda === 'bs' && (
+                        <div className="crm-form-grid">
+                          <select className="crm-select" value={tasaOrigen} onChange={e => setTasaOrigen(e.target.value)}>
+                            <option value="eur">Tasa BCV euro{tasas?.eur ? ` (${formatBs(tasas.eur)})` : ''}</option>
+                            <option value="usd">Tasa BCV dólar{tasas?.usd ? ` (${formatBs(tasas.usd)})` : ''}</option>
+                            <option value="manual">Otra tasa</option>
+                          </select>
+                          {tasaOrigen === 'manual' ? (
+                            <input className="crm-input" type="number" min="0" step="0.0001" placeholder="Bs por USD" value={tasaManual} onChange={e => setTasaManual(e.target.value)} />
+                          ) : (
+                            <input className="crm-input" value={equivalente.tasa ? formatBs(equivalente.tasa) : 'Sin tasa'} readOnly aria-label="Tasa aplicada" />
+                          )}
+                        </div>
+                      )}
+                      {abonoForm.moneda !== 'usd' && abonoForm.monto && (
+                        <p className="crm-mini-meta" style={{ marginTop: 0 }}>
+                          {equivalente.usd
+                            ? <>Equivale a <strong>{formatPrice(equivalente.usd)}</strong> y eso es lo que se descuenta de la deuda.</>
+                            : 'No hay tasa disponible: escribe una en "Otra tasa" para convertirlo a dólares.'}
+                        </p>
+                      )}
                       <input className="crm-input" placeholder="Nota opcional" value={abonoForm.nota} onChange={e => setAbonoForm({ ...abonoForm, nota: e.target.value })} />
                       <button className="crm-btn crm-btn--primary" onClick={handleCreatePayment} disabled={!abonoForm.monto}>Guardar abono</button>
                       <div className="crm-section-divider">
@@ -878,7 +942,10 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
                               <p className="crm-mini-title">{abono.metodo} / {(abono.moneda || 'usd').toUpperCase()}</p>
                               <p className="crm-mini-meta">{niceDate(abono.creado_en)}{abono.nota ? ` / ${abono.nota}` : ''}</p>
                             </div>
-                            <span className="crm-mini-title">{formatPaymentAmount(abono.monto, abono.moneda)}</span>
+                            <span className="crm-mini-title">
+                              {formatPaymentAmount(abono.monto, abono.moneda)}
+                              {abono.moneda && abono.moneda !== 'usd' && abono.monto_usd ? ` ≈ ${formatPrice(abono.monto_usd)}` : ''}
+                            </span>
                           </div>
                         ))}
                       </div>
