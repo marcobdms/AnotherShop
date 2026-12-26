@@ -517,9 +517,9 @@ def security_state(store: Store) -> dict[str, Any]:
         "fallos_auth_ultima_hora": fails_1h,
         "ips_bloqueadas_ultima_hora": locks_1h,
         "ip_nueva_para_claude_ultima_hora": newip_claude,
-        "alertas_activas": bool(
-            blocked or fails_1h >= ALERT_FAILS_PER_HOUR or locks_1h > 0 or newip_claude > 0
-        ),
+        # La IP nueva se registra pero NO activa alerta: las sesiones en la nube
+        # (rutina de Claude) salen cada vez por una IP distinta.
+        "alertas_activas": bool(blocked or fails_1h >= ALERT_FAILS_PER_HOUR or locks_1h > 0),
     }
 
 

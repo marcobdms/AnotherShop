@@ -50,7 +50,7 @@ Capas, de fuera hacia dentro:
 - **Registro de accesos** (sin datos de clientes): fallos de autenticacion, IPs nuevas, herramientas no permitidas, bloqueos. Se guardan 30 dias. `estado_seguridad` (solo Claude) los resume.
 - **Fuerza bruta**: 8 fallos desde una IP en 15 min la bloquean (429 sin mirar el token). 5 fallos/hora activan `alertas_activas`; 10 fallos/hora bloquean automaticamente toda propuesta nueva hasta que Claude lo reabra con `bloquear_entrada`.
 - **Interruptor de emergencia**: `bloquear_entrada` (solo Claude).
-- **IP nueva** con el token de Claude: alerta durante 1 hora. Para Muse solo se registra (las IPs de Meta cambian).
+- **IP nueva**: solo se registra (evento `ip_nueva`), no activa alerta: las sesiones en la nube de la rutina y las IPs de Meta cambian.
 - **Limites**: 64 KB por peticion, 60 peticiones/min por token, 60 propuestas/hora, 100 pendientes como maximo.
 - Validacion estricta (campos extra rechazados, longitudes maximas, monedas `usd|bs|eur|usdt`), `idempotency_key` y referencia de pago unicas.
 - Cabeceras `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`.

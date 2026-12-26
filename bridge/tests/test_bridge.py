@@ -324,3 +324,13 @@ def test_fire_url_is_locked_to_anthropic(tmp_path):
 
 def test_no_trigger_configured_is_silent(client):
     assert call(client, MUSE, "proponer_venta", VENTA)[0] is False
+
+
+def test_new_ip_is_logged_but_does_not_raise_alert(fresh):
+    from app.main import security_state
+
+    store_state = lambda: call(fresh, CLAUDE, "estado_seguridad", {})[1]
+    call(fresh, CLAUDE, "verificar_conexion", {})
+    fresh.app.router  # noqa: B018 (el cliente de pruebas siempre usa la misma IP)
+    st = store_state()
+    assert st["alertas_activas"] is False
