@@ -277,3 +277,50 @@ def test_new_ip_detection(tmp_path):
 def test_secure_headers(client):
     resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers={"Authorization": f"Bearer {MUSE}"})
     assert resp.headers["cache-control"] == "no-store" and resp.headers["x-content-type-options"] == "nosniff"
+
+
+# ------------------------------------------------- disparo de la rutina
+def _client_with_trigger(tmp_path, sender, min_interval=0.0):
+    from app.main import FIRE_HOST_PREFIX, RoutineTrigger
+
+    url = FIRE_HOST_PREFIX + "trig_TEST/fire"
+    app = create_app(
+        str(tmp_path / "t.db"),
+        {"muse": MUSE, "claude": CLAUDE},
+        trigger=lambda st: RoutineTrigger(st, url, "tok-" + "x" * 20, min_interval, sender, run_async=False),
+    )
+    c = TestClient(app)
+    call(c, MUSE, "verificar_conexion", {})
+    return c
+
+
+def test_new_proposal_fires_routine_without_client_data(tmp_path):
+    sent = []
+    c = _client_with_trigger(tmp_path, lambda url, tok: sent.append((url, tok)) or 200)
+    assert call(c, MUSE, "proponer_venta", VENTA)[0] is False
+    assert len(sent) == 1 and sent[0][0].endswith("/trig_TEST/fire")
+    status = call(c, CLAUDE, "estado_seguridad", {})[1]
+    assert status["ultimo_disparo_rutina"] != "nunca"
+    assert call(c, MUSE, "proponer_venta", VENTA)[1]["duplicada"] is True  # reenvio: no dispara otra vez
+    assert len(sent) == 1
+
+
+def test_fire_failure_never_breaks_proposals(tmp_path):
+    def boom(url, tok):
+        raise OSError("sin red")
+
+    c = _client_with_trigger(tmp_path, boom)
+    assert call(c, MUSE, "proponer_venta", VENTA)[0] is False
+    events = call(c, CLAUDE, "estado_seguridad", {})[1]["eventos_recientes"]
+    assert any(e["tipo"] == "disparo_fallo" for e in events)
+
+
+def test_fire_url_is_locked_to_anthropic(tmp_path):
+    from app.main import RoutineTrigger, Store
+
+    with pytest.raises(RuntimeError):
+        RoutineTrigger(Store(str(tmp_path / "u.db")), "https://evil.example/fire", "t" * 20)
+
+
+def test_no_trigger_configured_is_silent(client):
+    assert call(client, MUSE, "proponer_venta", VENTA)[0] is False
