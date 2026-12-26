@@ -36,3 +36,9 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+# Puente / archivos locales con secretos (nombre sin punto por error comun)
+env.local
+**/env.local
+bridge/*.db
+bridge/*.db-*
