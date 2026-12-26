@@ -42,13 +42,26 @@ Conector MCP personalizado: URL `https://TU-DOMINIO/mcp`, autenticacion por clav
 
 ## Seguridad
 
-- Dos tokens distintos; comparacion en tiempo constante; cada token solo ve y llama sus herramientas.
-- Validacion estricta (campos extra rechazados, longitudes maximas, monedas `usd|bs|eur|usdt`).
-- `idempotency_key` unica por propuesta: reenviar no duplica. La referencia de pago es unica salvo que la propuesta se rechace.
-- Limite de 64 KB por peticion y 60 peticiones por minuto por token.
-- Los logs no incluyen datos de clientes (solo metodo y estado HTTP).
-- Las propuestas procesadas o rechazadas se borran a los 14 dias.
-- Sin imagenes: solo datos estructurados.
+Capas, de fuera hacia dentro:
+
+- **HTTPS** (Coolify/Let's Encrypt) y token Bearer largo y aleatorio por agente; comparacion en tiempo constante.
+- **Dos tokens distintos, minimo privilegio**: Muse solo puede `verificar_conexion`, `proponer_*` y `mis_propuestas`; Claude solo lee, marca y gestiona la seguridad. Cada token ve solo sus herramientas.
+- **Muse debe verificar antes de enviar**: `proponer_*` se rechaza si no hubo `verificar_conexion` en los ultimos 30 min. La verificacion devuelve `server_id` (fijo, nace con la base de datos; Marco se lo da a Muse para compararlo), `bloqueado` y `alertas_activas`. Si algo no cuadra, Muse no envia y avisa.
+- **Registro de accesos** (sin datos de clientes): fallos de autenticacion, IPs nuevas, herramientas no permitidas, bloqueos. Se guardan 30 dias. `estado_seguridad` (solo Claude) los resume.
+- **Fuerza bruta**: 8 fallos desde una IP en 15 min la bloquean (429 sin mirar el token). 5 fallos/hora activan `alertas_activas`; 10 fallos/hora bloquean automaticamente toda propuesta nueva hasta que Claude lo reabra con `bloquear_entrada`.
+- **Interruptor de emergencia**: `bloquear_entrada` (solo Claude).
+- **IP nueva** con el token de Claude: alerta durante 1 hora. Para Muse solo se registra (las IPs de Meta cambian).
+- **Limites**: 64 KB por peticion, 60 peticiones/min por token, 60 propuestas/hora, 100 pendientes como maximo.
+- Validacion estricta (campos extra rechazados, longitudes maximas, monedas `usd|bs|eur|usdt`), `idempotency_key` y referencia de pago unicas.
+- Cabeceras `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`.
+- Las propuestas procesadas o rechazadas se borran a los 14 dias. Sin imagenes: solo datos estructurados.
+- Sin credenciales del CRM: aunque alguien robe un token, solo puede dejar o leer propuestas; nada llega al CRM sin que Claude las verifique.
+
+Limitacion conocida: tras el proxy de Coolify la IP sale de `X-Forwarded-For`, que un atacante podria falsear para esquivar el bloqueo por IP; el bloqueo automatico global cubre ese caso.
+
+### Rotar un token
+
+Cambiar `BRIDGE_TOKEN_MUSE` o `BRIDGE_TOKEN_CLAUDE` en Coolify y redesplegar. Si sospechas filtracion, rotalo de inmediato y actualiza el conector.
 
 ## Pruebas
 

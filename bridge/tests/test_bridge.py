@@ -14,9 +14,22 @@ CLAUDE = "c" * 40
 
 
 @pytest.fixture()
-def client(tmp_path):
+def fresh(tmp_path):
+    """Cliente sin verificar (para probar la obligacion de verificar_conexion)."""
     app = create_app(str(tmp_path / "b.db"), {"muse": MUSE, "claude": CLAUDE})
     return TestClient(app)
+
+
+@pytest.fixture()
+def client(fresh):
+    """Cliente con Muse ya verificado, como en el flujo normal."""
+    out = fresh.post(
+        "/mcp",
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "verificar_conexion", "arguments": {}}},
+        headers={"Authorization": f"Bearer {MUSE}"},
+    ).json()
+    assert out["result"]["isError"] is False
+    return fresh
 
 
 def rpc(client, token, method, params=None, rid=1, raw=False):
@@ -89,8 +102,11 @@ def test_no_redirects_on_mcp_path(client):
 def test_tools_list_depends_on_role(client):
     muse = {t["name"] for t in rpc(client, MUSE, "tools/list")["result"]["tools"]}
     claude = {t["name"] for t in rpc(client, CLAUDE, "tools/list")["result"]["tools"]}
-    assert muse == {"proponer_venta", "proponer_abono", "mis_propuestas"}
-    assert claude == {"listar_propuestas", "obtener_propuesta", "marcar_propuesta"}
+    assert muse == {"verificar_conexion", "proponer_venta", "proponer_abono", "mis_propuestas"}
+    assert claude == {
+        "verificar_conexion", "estado_seguridad", "bloquear_entrada",
+        "listar_propuestas", "obtener_propuesta", "marcar_propuesta",
+    }
 
 
 def test_role_cannot_call_other_roles_tools(client):
@@ -168,9 +184,9 @@ def test_body_limit_and_bad_json(client):
     assert client.post("/mcp", content=big, headers=headers).status_code == 413
 
 
-def test_rate_limit(client):
+def test_rate_limit(fresh):
     headers = {"Authorization": f"Bearer {MUSE}"}
-    codes = [client.post("/mcp", json={"jsonrpc": "2.0", "id": i, "method": "ping"}, headers=headers).status_code for i in range(65)]
+    codes = [fresh.post("/mcp", json={"jsonrpc": "2.0", "id": i, "method": "ping"}, headers=headers).status_code for i in range(65)]
     assert codes[:60] == [200] * 60 and codes[-1] == 429
 
 
@@ -180,3 +196,84 @@ def test_health_is_public(client):
 
 def test_unknown_method(client):
     assert rpc(client, MUSE, "resources/list")["error"]["code"] == -32601
+
+
+# ------------------------------------------------------------ seguridad
+def test_must_verify_connection_before_proposing(fresh):
+    is_err, msg = call(fresh, MUSE, "proponer_venta", VENTA)
+    assert is_err and "verificar_conexion" in msg
+    is_err, info = call(fresh, MUSE, "verificar_conexion", {})
+    assert not is_err and info["bloqueado"] is False and info["alertas_activas"] is False
+    assert len(info["server_id"]) == 16
+    is_err, _ = call(fresh, MUSE, "proponer_venta", VENTA)
+    assert not is_err
+
+
+def test_server_id_is_stable_across_restarts(tmp_path):
+    db = str(tmp_path / "s.db")
+    ids = []
+    for _ in range(2):
+        c = TestClient(create_app(db, {"muse": MUSE, "claude": CLAUDE}))
+        ids.append(call(c, MUSE, "verificar_conexion", {})[1]["server_id"])
+    assert ids[0] == ids[1]
+
+
+def test_kill_switch_blocks_proposals_but_not_reads(client):
+    assert call(client, CLAUDE, "bloquear_entrada", {"activo": True, "motivo": "prueba"})[1] == {"bloqueado": True}
+    is_err, msg = call(client, MUSE, "proponer_venta", VENTA)
+    assert is_err and "bloqueada" in msg
+    is_err, info = call(client, MUSE, "verificar_conexion", {})
+    assert info["bloqueado"] is True and "NO envies" in info["mensaje"]
+    assert call(client, MUSE, "mis_propuestas", {})[0] is False
+    call(client, CLAUDE, "bloquear_entrada", {"activo": False})
+    assert call(client, MUSE, "proponer_venta", VENTA)[0] is False
+
+
+def test_muse_cannot_use_kill_switch_or_security_status(client):
+    for name, args in (("bloquear_entrada", {"activo": False}), ("estado_seguridad", {})):
+        is_err, msg = call(client, MUSE, name, args)
+        assert is_err and "no permitida" in msg
+    assert call(client, CLAUDE, "estado_seguridad", {})[1]["eventos_recientes"][0]["tipo"] == "herramienta_no_permitida"
+
+
+def test_failed_auth_is_logged_and_raises_alert(client):
+    for _ in range(5):
+        assert rpc(client, "x" * 40, "ping", raw=True).status_code == 401
+    status = call(client, CLAUDE, "estado_seguridad", {})[1]
+    assert status["fallos_auth_ultima_hora"] == 5 and status["alertas_activas"] is True
+    info = call(client, MUSE, "verificar_conexion", {})[1]
+    assert info["alertas_activas"] is True and "NO envies" in info["mensaje"]
+    assert "ip" not in info and "eventos_recientes" not in info  # Muse no ve detalles
+
+
+def test_ip_is_locked_after_repeated_failures(client):
+    for _ in range(8):
+        rpc(client, "x" * 40, "ping", raw=True)
+    # ni siquiera un token valido pasa desde una IP bloqueada
+    assert rpc(client, MUSE, "ping", raw=True).status_code == 429
+
+
+def test_auto_lock_after_many_failures(fresh, monkeypatch):
+    import app.main as m
+
+    monkeypatch.setattr(m, "LOCK_FAILS", 1000)  # que no salte el bloqueo por IP: probamos el global
+    for _ in range(10):
+        rpc(fresh, "x" * 40, "ping", raw=True)
+    status = call(fresh, CLAUDE, "estado_seguridad", {})[1]
+    assert status["bloqueado"] is True and "auto" in status["motivo_bloqueo"]
+    assert call(fresh, CLAUDE, "bloquear_entrada", {"activo": False})[1] == {"bloqueado": False}
+
+
+def test_new_ip_detection(tmp_path):
+    from app.main import Store
+
+    st = Store(str(tmp_path / "x.db"))
+    assert st.register_ip("claude", "1.1.1.1") == "primera"
+    assert st.register_ip("claude", "1.1.1.1") == "conocida"
+    assert st.register_ip("claude", "2.2.2.2") == "nueva"
+    assert st.register_ip("muse", "3.3.3.3") == "primera"  # linea base propia por rol
+
+
+def test_secure_headers(client):
+    resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers={"Authorization": f"Bearer {MUSE}"})
+    assert resp.headers["cache-control"] == "no-store" and resp.headers["x-content-type-options"] == "nosniff"
