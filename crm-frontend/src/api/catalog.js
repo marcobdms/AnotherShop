@@ -293,6 +293,15 @@ export async function crmEditarVenta(ventaId, venta) {
   return handleResponse(res)
 }
 
+export async function crmDevolverPrenda(ventaId, itemId, motivo = 'Devolucion del cliente') {
+  const res = await fetch(`${CRM_BASE}/ventas/${ventaId}/items/${itemId}/devolucion`, {
+    method: 'POST',
+    headers: adminHeaders(),
+    body: JSON.stringify({ motivo }),
+  })
+  return handleResponse(res)
+}
+
 export async function crmAnularVenta(ventaId, motivo = 'Correccion manual') {
   const res = await fetch(`${CRM_BASE}/ventas/${ventaId}`, {
     method: 'DELETE',

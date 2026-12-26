@@ -71,6 +71,11 @@ class EditarVentaIn(BaseModel):
     nota: Optional[str] = None
 
 
+class DevolverPrendaIn(BaseModel):
+    motivo: str = "Devolucion del cliente"
+    usuario: str = "admin"
+
+
 class ImportarJsonIn(BaseModel):
     datos: Any
     usuario: str = "admin"
@@ -184,6 +189,19 @@ def crm_update_sale(sale_id: str, body: EditarVentaIn):
             nota=body.nota,
             usuario=body.usuario,
         )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not sale:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+    return sale
+
+
+@router.post("/ventas/{sale_id}/items/{item_id}/devolucion")
+def crm_return_sale_item(sale_id: str, item_id: str, body: Optional[DevolverPrendaIn] = None):
+    """Devuelve una prenda: baja el total, repone stock y deja historial."""
+    body = body or DevolverPrendaIn()
+    try:
+        sale = repository.return_sale_item(sale_id, item_id, body.motivo, body.usuario)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     if not sale:

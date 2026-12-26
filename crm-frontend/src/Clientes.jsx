@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   crmAnularVenta,
+  crmDevolverPrenda,
   crmCrearAbono,
   crmFetchTasas,
   crmCrearVenta,
@@ -497,6 +498,25 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
     }
   }
 
+  async function handleReturnItem(venta, item) {
+    const unica = venta.items.length <= 1
+    if (unica) {
+      showToast('Es la unica prenda: usa "Anular y reponer stock"', 'error')
+      return
+    }
+    const motivo = window.prompt(
+      `Devolver "${item.producto_nombre}" (${formatPrice(item.subtotal)}). La compra baja ese monto y la prenda vuelve al stock.\n\nMotivo (opcional):`,
+      'Devolucion del cliente',
+    )
+    if (motivo === null) return
+    try {
+      await crmDevolverPrenda(venta.id, item.id, motivo)
+      await Promise.all([refreshDetail(selected.id), refreshClients(), crmFetchCatalogo(catalogSearch).then(setCatalog)])
+      onCatalogChanged?.()
+      showToast('Prenda devuelta y stock repuesto')
+    } catch (err) { showToast(err.message, 'error') }
+  }
+
   async function handleCancelSale(saleId) {
     try {
       await crmAnularVenta(saleId)
@@ -773,6 +793,27 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
                                   <p className="crm-mini-meta">{saleItemMeta(item)}</p>
                                 </div>
                                 <span className="crm-mini-title crm-item-price">{formatPrice(item.subtotal)}</span>
+                                {venta.estado === 'activa' && venta.items.length > 1 && saleEdit?.id !== venta.id && (
+                                  <button
+                                    className="crm-btn"
+                                    style={{ marginLeft: '0.5rem' }}
+                                    title="Devolver esta prenda: baja el total y vuelve al stock"
+                                    onClick={() => handleReturnItem(venta, item)}
+                                  >
+                                    Devolver
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                            {(venta.devoluciones || []).map(dev => (
+                              <div key={dev.id} className="crm-item-line" style={{ opacity: 0.75 }}>
+                                <div className="crm-item-main">
+                                  <p className="crm-mini-title" style={{ textDecoration: 'line-through' }}>{dev.producto_nombre}</p>
+                                  <p className="crm-mini-meta">
+                                    Devuelta {niceDate(dev.creada_en)} · {dev.color} / {dev.talla}{dev.motivo ? ` · ${dev.motivo}` : ''}
+                                  </p>
+                                </div>
+                                <span className="crm-mini-title crm-item-price" style={{ textDecoration: 'line-through' }}>{formatPrice(dev.monto)}</span>
                               </div>
                             ))}
                             {venta.estado !== 'anulada' && (

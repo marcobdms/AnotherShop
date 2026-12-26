@@ -88,6 +88,25 @@ venta_items = Table(
     Column("imagen", Text, nullable=False),
 )
 
+devoluciones = Table(
+    "devoluciones",
+    metadata,
+    Column("id", UUID(as_uuid=False), primary_key=True),
+    Column("venta_id", UUID(as_uuid=False), ForeignKey("crm.ventas.id"), nullable=False),
+    Column("cliente_id", UUID(as_uuid=False), ForeignKey("crm.clientes.id"), nullable=False),
+    Column("drop_nombre", Text, nullable=False),
+    Column("producto_id", Text, nullable=False),
+    Column("producto_ref", Text, nullable=False),
+    Column("producto_nombre", Text, nullable=False),
+    Column("color", Text, nullable=False),
+    Column("talla", Text, nullable=False),
+    Column("cantidad", Integer, nullable=False),
+    Column("monto", Numeric(12, 2), nullable=False),
+    Column("motivo", Text, nullable=False),
+    Column("usuario", Text, nullable=False),
+    Column("creada_en", DateTime(timezone=True), nullable=False),
+)
+
 abonos = Table(
     "abonos",
     metadata,
@@ -784,7 +803,30 @@ def _sale_payment_map(
     }
 
 
-def _sale_out(row: Any, items: list[dict[str, Any]], paid: float = 0) -> dict[str, Any]:
+def _devolucion_out(row: Any) -> dict[str, Any]:
+    data = _row_dict(row)
+    return {
+        "id": str(data["id"]),
+        "venta_id": str(data["venta_id"]),
+        "producto_id": data["producto_id"],
+        "producto_ref": data["producto_ref"],
+        "producto_nombre": data["producto_nombre"],
+        "color": data["color"],
+        "talla": data["talla"],
+        "cantidad": int(data["cantidad"]),
+        "monto": _money(data["monto"]),
+        "motivo": data["motivo"] or "",
+        "usuario": data["usuario"] or "admin",
+        "creada_en": data["creada_en"].isoformat() if data.get("creada_en") else "",
+    }
+
+
+def _sale_out(
+    row: Any,
+    items: list[dict[str, Any]],
+    paid: float = 0,
+    returns: Optional[list[dict[str, Any]]] = None,
+) -> dict[str, Any]:
     data = _row_dict(row)
     total = _money(data["total"])
     return {
@@ -801,6 +843,7 @@ def _sale_out(row: Any, items: list[dict[str, Any]], paid: float = 0) -> dict[st
         "motivo_anulacion": data["motivo_anulacion"] or "",
         "drop": data.get("drop_nombre") or "",
         "items": items,
+        "devoluciones": returns or [],
     }
 
 
@@ -839,8 +882,21 @@ def list_client_sales(client_id: str, drop: Optional[str] = None) -> list[dict[s
         items_by_sale: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for row in item_rows:
             items_by_sale[str(row.venta_id)].append(_item_out(row))
+        return_rows = connection.execute(
+            select(devoluciones)
+            .where(devoluciones.c.venta_id.in_(sale_ids))
+            .order_by(devoluciones.c.creada_en.asc())
+        ).all() if sale_ids else []
+        returns_by_sale: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for row in return_rows:
+            returns_by_sale[str(row.venta_id)].append(_devolucion_out(row))
         return [
-            _sale_out(row, items_by_sale.get(str(row.id), []), paid.get(str(row.id), 0))
+            _sale_out(
+                row,
+                items_by_sale.get(str(row.id), []),
+                paid.get(str(row.id), 0),
+                returns_by_sale.get(str(row.id), []),
+            )
             for row in sale_rows
         ]
 
@@ -1538,6 +1594,126 @@ def update_sale(
         )
         pagado = _sale_payment_map(connection, [sale_id], sale_row.drop_nombre).get(sale_id, 0)
         return _sale_out(sale_row, [_item_out(item) for item in preparados], pagado)
+
+
+def return_sale_item(
+    sale_id: str,
+    item_id: str,
+    motivo: str = "",
+    usuario: str = "admin",
+) -> Optional[dict[str, Any]]:
+    """Devuelve una prenda de una compra activa, dejando historial.
+
+    La prenda sale de la compra y de su total, vuelve al stock (queda
+    disponible) y se anota en crm.devoluciones. Si el cliente ya habia pagado
+    mas de lo que queda, la diferencia vuelve al reparto de su saldo (el dinero
+    no se pierde: sigue como abono). Si era la unica prenda, usa
+    cancel_sale en su lugar (la compra completa se anula).
+
+    El stock se busca por producto+talla (y color si coincide) porque las
+    variantes del catalogo se regeneraron en la importacion y las lineas
+    antiguas pueden apuntar a un variante_id que ya no existe.
+    """
+    motivo = (motivo or "").strip()[:200] or "Devolucion del cliente"
+    with get_engine().begin() as connection:
+        sale_row = connection.execute(
+            select(ventas).where(ventas.c.id == sale_id).with_for_update()
+        ).first()
+        if not sale_row:
+            return None
+        if sale_row.estado != "activa":
+            raise ValueError("Solo se puede devolver una prenda de una compra activa")
+        item = connection.execute(
+            select(venta_items)
+            .where(venta_items.c.id == item_id, venta_items.c.venta_id == sale_id)
+            .with_for_update()
+        ).first()
+        if not item:
+            raise ValueError("La prenda no pertenece a esta compra")
+        remaining = connection.scalar(
+            select(func.count(venta_items.c.id)).where(venta_items.c.venta_id == sale_id)
+        )
+        if int(remaining or 0) <= 1:
+            raise ValueError("Es la unica prenda de la compra: anula la compra completa")
+
+        now = _now()
+        cantidad = int(item.cantidad)
+        monto = Decimal(str(item.subtotal))
+        client_id = str(sale_row.cliente_id)
+
+        stock_row = connection.execute(
+            select(inventario.c.variante_id, inventario.c.talla, inventario.c.stock)
+            .where(inventario.c.variante_id == item.variante_id, inventario.c.talla == item.talla)
+            .with_for_update()
+        ).first()
+        if not stock_row:
+            stock_row = connection.execute(
+                select(inventario.c.variante_id, inventario.c.talla, inventario.c.stock)
+                .select_from(
+                    inventario.join(variantes, variantes.c.id == inventario.c.variante_id)
+                )
+                .where(
+                    variantes.c.producto_id == item.producto_id,
+                    inventario.c.talla == item.talla,
+                )
+                .order_by((variantes.c.color == item.color).desc())
+                .limit(1)
+                .with_for_update()
+            ).first()
+        if stock_row:
+            repuesto = int(stock_row.stock or 0) + cantidad
+            connection.execute(
+                update(inventario)
+                .where(
+                    inventario.c.variante_id == stock_row.variante_id,
+                    inventario.c.talla == stock_row.talla,
+                )
+                .values(stock=repuesto, disponible=True, actualizado_en=now)
+            )
+            connection.execute(
+                update(productos).where(productos.c.id == item.producto_id).values(disponible=True)
+            )
+
+        connection.execute(delete(venta_items).where(venta_items.c.id == item_id))
+        connection.execute(
+            insert(devoluciones).values(
+                id=_new_id(),
+                venta_id=sale_id,
+                cliente_id=client_id,
+                drop_nombre=sale_row.drop_nombre,
+                producto_id=item.producto_id,
+                producto_ref=item.producto_ref,
+                producto_nombre=item.producto_nombre,
+                color=item.color,
+                talla=item.talla,
+                cantidad=cantidad,
+                monto=monto,
+                motivo=motivo,
+                usuario=usuario or "admin",
+                creada_en=now,
+            )
+        )
+        nuevo_total = Decimal(str(sale_row.total)) - monto
+        anotacion = (
+            f"Devolucion {now.strftime('%d/%m/%Y')}: {item.producto_nombre} {item.talla}"
+            f" (-${monto})."
+        )
+        nota = f"{sale_row.nota} {anotacion}".strip() if sale_row.nota else anotacion
+        sale_row = connection.execute(
+            update(ventas)
+            .where(ventas.c.id == sale_id)
+            .values(total=nuevo_total, nota=nota)
+            .returning(ventas)
+        ).first()
+        _rebalance_sale_allocations(
+            connection, sale_id, client_id, nuevo_total, now, sale_row.drop_nombre
+        )
+        connection.execute(
+            update(clientes).where(clientes.c.id == client_id).values(actualizado_en=now)
+        )
+
+    sales = list_client_sales(client_id, drop=sale_row.drop_nombre)
+    return next((sale for sale in sales if sale["id"] == sale_id), None)
 
 
 def _dashboard_metric_block(
