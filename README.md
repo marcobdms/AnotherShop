@@ -128,6 +128,7 @@ Reglas de negocio acordadas:
 
 Otras piezas relacionadas:
 - **Rol `ai_ops`**: puede leer/escribir las tablas del CRM y actualizar stock/disponibilidad, no puede borrar; todo cambio queda en `public.audit_log` (`backend/sql/018_*`).
+- **Rol `app_backend`**: el backend ya no usa `postgres`. Puede leer/escribir las tablas de `public` y `crm`, pero no `audit_log`, ni TRUNCATE, ni DDL (la contrasena vive solo en Coolify y en `privado/`). Si una migracion crea una tabla nueva, los privilegios por defecto ya se la dan; las vistas y funciones nuevas hay que conceder a mano. `backend/sql/020_endurecimiento.sql` anade auditoria a `admin_users` (sin guardar claves) y `configuracion_catalogo`.
 - **Devoluciones**: `crm.devoluciones` (`backend/sql/019_devoluciones.sql`), endpoint `POST /ventas/{id}/items/{item_id}/devolucion` y boton "Devolver" en el CRM. Reponen stock y descuentan el total.
 - **Copias de seguridad**: `backup/` hace un `pg_dump` al dia (03:00 Venezuela) en un volumen de la VPS, uno por fecha, sin borrar ni sobrescribir; usa un rol de solo lectura `backup_ro`. No incluye imagenes de Storage ni el esquema `auth`. Pendiente: copia fuera de la VPS.
 
