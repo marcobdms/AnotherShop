@@ -170,9 +170,10 @@
 <rect x="2080" y="1080" width="260" height="220" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="2"/>
 <text x="2096" y="1109" font-size="20" fill="#1d4ed8" font-weight="700" text-anchor="start">Copias</text>
 <text x="2096" y="1130" font-size="14" fill="#555555" font-weight="400" text-anchor="start">GitHub: anothershop-copias</text>
-<text x="2096" y="1156" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Una copia diaria, cifrada y</text>
-<text x="2096" y="1177" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">probada, en un repo privado</text>
-<text x="2096" y="1198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">de GitHub. Nunca se borran.</text>
+<text x="2096" y="1156" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Copia diaria de datos,</text>
+<text x="2096" y="1177" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cuentas (cifradas) y fotos</text>
+<text x="2096" y="1198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">en un repo privado de</text>
+<text x="2096" y="1219" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">GitHub.</text>
 <polyline points="1845,1080 1845,1010 2372,1010 2372,505 2326,505" fill="none" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#b)"/>
 <text x="1860" y="1002" font-size="14.5" fill="#1d4ed8" font-weight="600" text-anchor="start">guarda la venta o el abono</text>
 <polyline points="2340,1190 2404,1190 2404,550 2326,550" fill="none" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#b)"/>
@@ -496,9 +497,9 @@
 <text x="2380" y="3277" font-size="18" fill="#dddddd" font-weight="400" text-anchor="end">De más a menos importante en cada columna</text>
 <text x="60" y="3340" font-size="24" fill="#b91c1c" font-weight="800" text-anchor="start">Falta</text>
 <rect x="60" y="3358" width="740" height="94" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
-<text x="78" y="3388" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Copiar fotos y cuentas</text>
-<text x="78" y="3414" font-size="17" fill="#333333" font-weight="400" text-anchor="start">La copia diaria trae los datos, pero no las fotos, los comprobantes ni las</text>
-<text x="78" y="3437" font-size="17" fill="#333333" font-weight="400" text-anchor="start">cuentas de clientas.</text>
+<text x="78" y="3388" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Copiar comprobantes</text>
+<text x="78" y="3414" font-size="17" fill="#333333" font-weight="400" text-anchor="start">La copia diaria trae datos, fotos y cuentas, pero no los archivos de</text>
+<text x="78" y="3437" font-size="17" fill="#333333" font-weight="400" text-anchor="start">comprobantes.</text>
 <rect x="60" y="3466" width="740" height="94" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
 <text x="78" y="3496" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Recuperar contraseña</text>
 <text x="78" y="3522" font-size="17" fill="#333333" font-weight="400" text-anchor="start">La clienta que olvida su contraseña no puede cambiarla. Está el correo</text>
