@@ -334,3 +334,50 @@ def test_new_ip_is_logged_but_does_not_raise_alert(fresh):
     fresh.app.router  # noqa: B018 (el cliente de pruebas siempre usa la misma IP)
     st = store_state()
     assert st["alertas_activas"] is False
+
+
+QUERY_NAMES = {"resumen_ventas", "deudores", "estado_cliente", "movimientos_recientes"}
+
+
+def _with_fetch(tmp_path, fetch):
+    return TestClient(create_app(str(tmp_path / "q.db"), {"muse": MUSE, "claude": CLAUDE}, fetch=fetch))
+
+
+def test_query_tools_hidden_until_configured(client):
+    names = {t["name"] for t in rpc(client, MUSE, "tools/list")["result"]["tools"]}
+    assert not names & QUERY_NAMES
+    is_error, _ = call(client, MUSE, "deudores", {})
+    assert is_error
+
+
+def test_muse_can_query_and_claude_cannot(tmp_path):
+    seen = []
+    c = _with_fetch(tmp_path, lambda report, params: seen.append((report, params)) or {"ok": report})
+    names = {t["name"] for t in rpc(c, MUSE, "tools/list")["result"]["tools"]}
+    assert QUERY_NAMES <= names
+    assert call(c, MUSE, "resumen_ventas", {"periodo": "hoy"}) == (False, {"ok": "resumen"})
+    assert seen == [("resumen", {"periodo": "hoy"})]
+    assert call(c, CLAUDE, "resumen_ventas", {})[0]
+    assert call(c, MUSE, "estado_cliente", {"nombre": "a"})[0]  # nombre demasiado corto
+
+
+def test_queries_stop_when_locked_and_never_leak_errors(tmp_path):
+    def boom(report, params):
+        raise RuntimeError("https://interno token=abc")
+
+    c = _with_fetch(tmp_path, boom)
+    is_error, text = call(c, MUSE, "deudores", {})
+    assert is_error and "interno" not in text and "abc" not in text
+    call(c, CLAUDE, "bloquear_entrada", {"activo": True, "motivo": "prueba"})
+    is_error, text = call(c, MUSE, "deudores", {})
+    assert is_error and "bloqueado" in text
+
+
+def test_gateway_reader_requires_https_and_strong_token():
+    from app.main import gateway_reader
+
+    assert gateway_reader("", "") is None
+    assert gateway_reader("https://x", "") is None  # sin token no se activa (ni tumba el puente)
+    for url, token in (("http://x", "r" * 40), ("https://x", "corto"), ("", "r" * 40)):
+        with pytest.raises(RuntimeError):
+            gateway_reader(url, token)

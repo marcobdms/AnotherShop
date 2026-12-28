@@ -80,3 +80,35 @@ def test_payment_in_bs_needs_rate_and_is_range_checked(client):
 def test_body_too_big(client):
     r = client.post("/v1/ventas", content=b"x" * 40000, headers={**H, "Content-Type": "application/json"})
     assert r.status_code == 413
+
+
+READ = "r" * 40
+
+
+def test_read_token_only_reaches_reports():
+    c = TestClient(create_app(TOKEN, READ))
+    h = {"Authorization": f"Bearer {READ}"}
+    for path in ("/v1/prendas/1", "/v1/clientes?q=ana", "/v1/referencias?ref=abcd", f"/v1/propuestas/{PID}/registro"):
+        assert c.get(path, headers=h).status_code == 403
+    for path in ("/v1/clientes", "/v1/ventas", "/v1/abonos", "/v1/reportes/resumen"):
+        assert c.post(path, json={}, headers=h).status_code == 403
+    # llega a la validacion del informe (422), es decir, paso el control de acceso
+    assert c.get("/v1/reportes/resumen?periodo=siglo", headers=h).status_code == 422
+
+
+def test_read_token_must_be_strong_and_distinct():
+    for bad in ("corto", TOKEN):
+        with pytest.raises(RuntimeError):
+            create_app(TOKEN, bad)
+
+
+def test_period_ranges():
+    from datetime import datetime
+
+    from reportes import rango
+
+    ahora = datetime(2026, 3, 10, 15, 30)
+    assert rango("hoy", ahora) == (datetime(2026, 3, 10), datetime(2026, 3, 11))
+    assert rango("ayer", ahora) == (datetime(2026, 3, 9), datetime(2026, 3, 10))
+    assert rango("7d", ahora) == (datetime(2026, 3, 4), datetime(2026, 3, 11))
+    assert rango("mes_anterior", ahora) == (datetime(2026, 2, 1), datetime(2026, 3, 1))

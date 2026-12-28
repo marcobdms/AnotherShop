@@ -7,9 +7,10 @@ el prompt):
 
   lectura : prenda, cliente (busqueda tolerante), resumen de cliente, referencia de pago, registro de propuesta
   escritura: crear cliente, registrar venta, registrar abono (todo con la etiqueta puente:<id>)
+  informes : /v1/reportes/* (reportes.py); un segundo token de SOLO LECTURA llega unicamente ahi
 
 Se conecta con el rol restringido ai_ops (sin DELETE, sin tablas de administracion;
-todo queda en public.audit_log). Auth: Bearer (AGENT_GATEWAY_TOKEN).
+todo queda en public.audit_log). Auth: Bearer (AGENT_GATEWAY_TOKEN; AGENT_GATEWAY_READ_TOKEN opcional).
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ from sqlalchemy import text
 from app import crm_repository as repo
 from app.database import get_engine
 from app.drops import drop_activo
+from reportes import crear_router
 
 USUARIO = "claude"
 RATE_PER_MINUTE = 120
@@ -140,11 +142,32 @@ def _require_client(conn: Any, cliente_id: str) -> dict[str, Any]:
     return rows[0]
 
 
+def _search_clients(conn: Any, q: str) -> list[dict[str, Any]]:
+    """Busqueda tolerante a acentos y parecidos, con el saldo del drop activo."""
+    wanted = _norm(q)
+    matches = []
+    for row in _rows(conn.execute(text("select id::text, nombre, telefono from crm.clientes"))):
+        name = _norm(row["nombre"])
+        ratio = difflib.SequenceMatcher(None, wanted, name).ratio()
+        first = name.split(" ")[0] if name else ""
+        contains = wanted in name or name in wanted
+        if contains or ratio >= 0.7 or difflib.SequenceMatcher(None, wanted, first).ratio() >= 0.8:
+            matches.append((1.0 if name == wanted else max(ratio, 0.75 if contains else 0), row))
+    matches.sort(key=lambda m: -m[0])
+    return [
+        {**row, "parecido": round(score, 2), "exacto": _norm(row["nombre"]) == wanted, **_balance(conn, row["id"])}
+        for score, row in matches[:10]
+    ]
+
+
 # ----------------------------------------------------------------- aplicacion
-def create_app(token: Optional[str] = None) -> FastAPI:
+def create_app(token: Optional[str] = None, read_token: Optional[str] = None) -> FastAPI:
     token = token if token is not None else os.getenv("AGENT_GATEWAY_TOKEN", "")
     if len(token) < 32:
         raise RuntimeError("AGENT_GATEWAY_TOKEN debe existir y tener al menos 32 caracteres")
+    read_token = read_token if read_token is not None else os.getenv("AGENT_GATEWAY_READ_TOKEN", "")
+    if read_token and (len(read_token) < 32 or read_token == token):
+        raise RuntimeError("AGENT_GATEWAY_READ_TOKEN debe tener al menos 32 caracteres y ser distinto del principal")
 
     app = FastAPI(title="anothershop-agent-gateway", docs_url=None, redoc_url=None, openapi_url=None)
     hits: deque[float] = deque()
@@ -155,8 +178,12 @@ def create_app(token: Optional[str] = None) -> FastAPI:
             return await call_next(request)
         header = request.headers.get("authorization", "")
         candidate = header[7:].strip().encode() if header.lower().startswith("bearer ") else b""
-        if not hmac.compare_digest(candidate, token.encode()):
+        full = hmac.compare_digest(candidate, token.encode())
+        read_only = bool(read_token) and hmac.compare_digest(candidate, read_token.encode())
+        if not (full or read_only):
             return JSONResponse({"detail": {"codigo": "no_autorizado", "mensaje": "token invalido"}}, status_code=401)
+        if not full and not (request.method == "GET" and request.url.path.startswith("/v1/reportes/")):
+            return JSONResponse({"detail": {"codigo": "solo_lectura", "mensaje": "este token solo consulta informes"}}, status_code=403)
         now = time.time()
         while hits and now - hits[0] > 60:
             hits.popleft()
@@ -196,23 +223,10 @@ def create_app(token: Optional[str] = None) -> FastAPI:
 
     @app.get("/v1/clientes")
     def clientes(q: str) -> dict[str, Any]:
-        wanted = _norm(q)
-        if len(wanted) < 2:
+        if len(_norm(q)) < 2:
             raise _fail(422, "busqueda_corta", "escribe al menos 2 letras")
         with get_engine().connect() as conn:
-            rows = _rows(conn.execute(text("select id::text, nombre, telefono from crm.clientes")))
-            matches = []
-            for row in rows:
-                name = _norm(row["nombre"])
-                ratio = difflib.SequenceMatcher(None, wanted, name).ratio()
-                first = name.split(" ")[0] if name else ""
-                contains = wanted in name or name in wanted
-                if contains or ratio >= 0.7 or difflib.SequenceMatcher(None, wanted, first).ratio() >= 0.8:
-                    matches.append((1.0 if name == wanted else max(ratio, 0.75 if contains else 0), row))
-            matches.sort(key=lambda m: -m[0])
-            out = []
-            for score, row in matches[:10]:
-                out.append({**row, "parecido": round(score, 2), "exacto": _norm(row["nombre"]) == wanted, **_balance(conn, row["id"])})
+            out = _search_clients(conn, q)
         return {"drop": drop_activo(), "coincidencias": out}
 
     @app.get("/v1/clientes/{cliente_id}")
@@ -373,6 +387,7 @@ def create_app(token: Optional[str] = None) -> FastAPI:
             balance = _balance(conn, body.cliente_id)
         return JSONResponse({"ya_registrado": False, "abono_id": payment["id"], "monto_usd": float(monto_usd), "saldo_cliente": balance}, status_code=201)
 
+    app.include_router(crear_router(_search_clients))
     return app
 
 

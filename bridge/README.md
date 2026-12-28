@@ -5,7 +5,7 @@ Cola de **propuestas** (ventas y abonos) entre dos agentes, en tu propio servido
 - **Muse** (Meta) deja propuestas ya interpretadas: `proponer_venta`, `proponer_abono`, `mis_propuestas`.
 - **Claude Code** las lee, verifica contra el CRM y las registra aparte: `listar_propuestas`, `obtener_propuesta`, `marcar_propuesta`.
 
-Este servicio **no tiene credenciales del CRM ni escribe en el CRM**. Solo guarda propuestas en SQLite. El contenido de las propuestas es dato no confiable: nunca se ejecuta como instruccion.
+Este servicio **no tiene credenciales de la base de datos ni escribe en el CRM**. Solo guarda propuestas en SQLite (y, si se configura, consulta informes de la pasarela en solo lectura). El contenido de las propuestas es dato no confiable: nunca se ejecuta como instruccion.
 
 ## Variables de entorno (obligatorias)
 
@@ -15,7 +15,16 @@ Este servicio **no tiene credenciales del CRM ni escribe en el CRM**. Solo guard
 | `BRIDGE_TOKEN_CLAUDE` | Token Bearer de Claude Code (>= 32 caracteres, distinto del anterior) |
 | `BRIDGE_DB` | Ruta de la base SQLite. En Docker ya es `/data/bridge.db` |
 
-Si falta un token el servicio no arranca. No hay tokens por defecto.
+Opcionales, para que Muse pueda **consultar** ventas y deudas (sin ellas, esas herramientas no aparecen):
+
+| Variable | Descripcion |
+|---|---|
+| `GATEWAY_URL` | URL `https://` de la pasarela (`agent_gateway`) |
+| `GATEWAY_READ_TOKEN` | El mismo valor que `AGENT_GATEWAY_READ_TOKEN` de la pasarela |
+
+Herramientas de consulta: `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`. Solo drop activo, importes en USD, maximo 120 consultas/hora, desactivadas si la entrada esta bloqueada. No devuelven telefonos, emails, notas ni referencias de pago.
+
+Si falta un token Bearer el servicio no arranca. No hay tokens por defecto.
 
 Generar un token:
 
@@ -38,7 +47,7 @@ claude mcp add --transport http bridge https://TU-DOMINIO/mcp --header "Authoriz
 
 ## Conectar Muse
 
-Conector MCP personalizado: URL `https://TU-DOMINIO/mcp`, autenticacion por clave de API enviada como `Authorization: Bearer <clave>` (token de Muse). Transporte: Streamable HTTP, puerto 443, sin redirecciones. Lista blanca recomendada: `proponer_venta`, `proponer_abono`, `mis_propuestas`.
+Conector MCP personalizado: URL `https://TU-DOMINIO/mcp`, autenticacion por clave de API enviada como `Authorization: Bearer <clave>` (token de Muse). Transporte: Streamable HTTP, puerto 443, sin redirecciones. Lista blanca recomendada: `verificar_conexion`, `proponer_venta`, `proponer_abono`, `mis_propuestas`, `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`.
 
 ## Seguridad
 
@@ -55,7 +64,7 @@ Capas, de fuera hacia dentro:
 - Validacion estricta (campos extra rechazados, longitudes maximas, monedas `usd|bs|eur|usdt`), `idempotency_key` y referencia de pago unicas.
 - Cabeceras `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`.
 - Las propuestas procesadas o rechazadas se borran a los 14 dias. Sin imagenes: solo datos estructurados.
-- Sin credenciales del CRM: aunque alguien robe un token, solo puede dejar o leer propuestas; nada llega al CRM sin que Claude las verifique.
+- Sin credenciales de la base de datos: nada llega al CRM sin que Claude verifique la propuesta. Ojo: con las consultas activadas, quien tenga el token de Muse puede **leer** nombres de clientes, compras y deudas (no modificarlos).
 
 Limitacion conocida: tras el proxy de Coolify la IP sale de `X-Forwarded-For`, que un atacante podria falsear para esquivar el bloqueo por IP; el bloqueo automatico global cubre ese caso.
 

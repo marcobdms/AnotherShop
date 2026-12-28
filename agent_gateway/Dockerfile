@@ -3,12 +3,12 @@ FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /srv
-RUN pip install fastapi==0.115.0 uvicorn==0.30.6 "pydantic>=2.7,<3" "sqlalchemy>=2.0,<3.0" "psycopg[binary]>=3.2,<4.0" \
+RUN pip install fastapi==0.115.0 uvicorn==0.30.6 "pydantic>=2.7,<3" "sqlalchemy>=2.0,<3.0" "psycopg[binary]>=3.2,<4.0" tzdata \
  && useradd --system --uid 10001 gateway
 
 # Solo lo imprescindible del backend (el mismo codigo que usa el CRM).
 COPY backend/app/database.py backend/app/drops.py backend/app/catalog_repository.py backend/app/crm_repository.py /srv/app/
-COPY agent_gateway/gateway.py /srv/gateway.py
+COPY agent_gateway/gateway.py agent_gateway/reportes.py /srv/
 
 USER gateway
 EXPOSE 8080

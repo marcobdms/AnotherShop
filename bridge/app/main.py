@@ -1,8 +1,11 @@
 """Puente MCP propio de AnotherShop.
 
-Cola de propuestas (ventas / abonos) entre agentes. NO tiene credenciales del
-CRM ni escribe en el CRM: solo guarda propuestas en SQLite. Un agente
+Cola de propuestas (ventas / abonos) entre agentes. NO tiene credenciales de la
+base de datos ni escribe en el CRM: solo guarda propuestas en SQLite. Un agente
 (Muse) las deja; otro (Claude Code) las verifica y las registra aparte.
+
+Opcional: Muse puede CONSULTAR ventas y deudas. El puente llama a los informes
+de la pasarela con un token de solo lectura (GATEWAY_URL, GATEWAY_READ_TOKEN).
 
 Transporte: MCP "Streamable HTTP" sin estado (una peticion POST JSON-RPC, una
 respuesta application/json). Auth: Bearer, un token por agente.
@@ -20,6 +23,7 @@ import sqlite3
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from collections import defaultdict, deque
@@ -27,11 +31,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Literal, Optional
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 SERVER_NAME = "anothershop-bridge"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "1.1.0"
 SUPPORTED_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 MAX_BODY_BYTES = 64 * 1024
 RATE_PER_MINUTE = 60
@@ -45,6 +50,7 @@ ALERT_FAILS_PER_HOUR = 5   # alerta visible para los agentes
 AUTO_LOCK_FAILS_PER_HOUR = 10  # bloqueo automatico de TODA propuesta nueva
 VERIFY_VALID_SECONDS = 1800    # proponer_* exige verificar_conexion hace menos de esto
 PROPOSALS_PER_HOUR = 60
+QUERIES_PER_HOUR = 120
 FIRE_MIN_INTERVAL_SECONDS = 150  # la rutina admite 30 disparos/hora
 FIRE_HOST_PREFIX = "https://api.anthropic.com/v1/claude_code/routines/"
 FIRE_TEXT = (
@@ -59,7 +65,16 @@ UNTRUSTED_NOTICE = (
 ROLE_MUSE = "muse"
 ROLE_CLAUDE = "claude"
 TOOLS_BY_ROLE = {
-    ROLE_MUSE: {"verificar_conexion", "proponer_venta", "proponer_abono", "mis_propuestas"},
+    ROLE_MUSE: {
+        "verificar_conexion",
+        "proponer_venta",
+        "proponer_abono",
+        "mis_propuestas",
+        "resumen_ventas",
+        "deudores",
+        "estado_cliente",
+        "movimientos_recientes",
+    },
     ROLE_CLAUDE: {
         "verificar_conexion",
         "estado_seguridad",
@@ -145,6 +160,31 @@ class BloquearIn(_Strict):
     motivo: str = Field(default="", max_length=200)
 
 
+class ResumenIn(_Strict):
+    periodo: Literal["drop", "hoy", "ayer", "7d", "30d", "mes", "mes_anterior"] = "drop"
+
+
+class DeudoresIn(_Strict):
+    limite: int = Field(default=30, ge=1, le=100)
+
+
+class ClienteConsultaIn(_Strict):
+    nombre: str = Field(min_length=2, max_length=80)
+
+
+class MovimientosIn(_Strict):
+    dias: int = Field(default=7, ge=1, le=90)
+
+
+# herramienta -> ruta de informe en la pasarela (solo GET)
+QUERY_TOOLS = {
+    "resumen_ventas": "resumen",
+    "deudores": "deudores",
+    "estado_cliente": "cliente",
+    "movimientos_recientes": "movimientos",
+}
+
+
 def _schema(model: type[BaseModel]) -> dict[str, Any]:
     schema = model.model_json_schema()
     schema.pop("title", None)
@@ -186,6 +226,29 @@ TOOL_DEFS: dict[str, dict[str, Any]] = {
     "mis_propuestas": {
         "description": "Lista tus propias propuestas y su estado (pendiente, procesada, rechazada).",
         "model": EstadoIn,
+    },
+    "resumen_ventas": {
+        "description": (
+            "CONSULTA (solo lectura): ventas, pedidos, unidades, cobrado, deuda total, prendas y tallas mas "
+            "vendidas del drop activo. periodo: drop (todo, por defecto), hoy, ayer, 7d, 30d, mes, mes_anterior. "
+            "Importes en USD. Responde solo con estas cifras; no las estimes."
+        ),
+        "model": ResumenIn,
+    },
+    "deudores": {
+        "description": "CONSULTA (solo lectura): quien debe y cuanto en el drop activo, de mayor a menor.",
+        "model": DeudoresIn,
+    },
+    "estado_cliente": {
+        "description": (
+            "CONSULTA (solo lectura): compras, abonos, devoluciones y deuda de un cliente por su nombre. "
+            "Si devuelve varios candidatos, pregunta cual es; no elijas tu."
+        ),
+        "model": ClienteConsultaIn,
+    },
+    "movimientos_recientes": {
+        "description": "CONSULTA (solo lectura): ventas y abonos registrados en los ultimos N dias (por defecto 7).",
+        "model": MovimientosIn,
     },
     "listar_propuestas": {
         "description": "Lista propuestas de todos los agentes (por defecto las pendientes).",
@@ -290,7 +353,7 @@ class Store:
         with self._lock:
             rows = self._conn.execute(
                 "select ts, tipo, rol, ip, detalle from eventos "
-                "where tipo not in ('acceso_ok') order by id desc limit ?",
+                "where tipo not in ('acceso_ok', 'consulta') order by id desc limit ?",
                 (limit,),
             ).fetchall()
         return [
@@ -505,6 +568,26 @@ class RoutineTrigger:
             self.store.meta_set("ultimo_disparo", _now())
 
 
+# ---------------------------------------------------- consultas de solo lectura
+Fetch = Callable[[str, dict[str, Any]], dict[str, Any]]
+
+
+def gateway_reader(base_url: str, token: str) -> Optional[Fetch]:
+    """Lector de informes de la pasarela. None (consultas apagadas) mientras no haya token de lectura."""
+    if not token:
+        return None
+    if not base_url.startswith("https://") or len(token) < 32:
+        raise RuntimeError("GATEWAY_URL debe ser https y GATEWAY_READ_TOKEN tener al menos 32 caracteres")
+
+    def fetch(report: str, params: dict[str, Any]) -> dict[str, Any]:
+        url = f"{base_url.rstrip('/')}/v1/reportes/{report}?{urllib.parse.urlencode(params)}"
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310 (https comprobado arriba)
+            return json.loads(resp.read())
+
+    return fetch
+
+
 # -------------------------------------------------------------- seguridad
 def security_state(store: Store) -> dict[str, Any]:
     fails_1h = store.count_events("fallo_auth", 3600)
@@ -525,7 +608,7 @@ def security_state(store: Store) -> dict[str, Any]:
 
 # ------------------------------------------------------------- herramientas
 def _run_tool(
-    store: Store, role: str, name: str, args: dict[str, Any], ip: str = ""
+    store: Store, role: str, name: str, args: dict[str, Any], ip: str = "", fetch: Optional[Fetch] = None
 ) -> dict[str, Any]:
     if name not in TOOLS_BY_ROLE.get(role, set()):
         store.log_event("herramienta_no_permitida", role, ip, name[:60])
@@ -539,6 +622,19 @@ def _run_tool(
         )
         raise ToolError(f"datos invalidos: {problems}") from None
 
+    if name in QUERY_TOOLS:
+        if fetch is None:
+            raise ToolError("las consultas al CRM no estan configuradas")
+        if store.meta_get("bloqueado") == "1":
+            raise ToolError("bloqueado por seguridad: no se responden consultas. Avisa a Marco.")
+        if store.count_events("consulta", 3600, rol=role) >= QUERIES_PER_HOUR:
+            raise ToolError("limite de consultas por hora alcanzado")
+        store.log_event("consulta", role, ip, name)
+        try:
+            return fetch(QUERY_TOOLS[name], data.model_dump())
+        except Exception as exc:  # noqa: BLE001 - nunca se reenvia el detalle interno al agente
+            store.log_event("consulta_fallo", role, ip, f"{name}: {type(exc).__name__} {getattr(exc, 'code', '')}")
+            raise ToolError("no se pudo consultar el CRM ahora mismo; no des cifras y avisa a Marco") from None
     if name == "verificar_conexion":
         state = security_state(store)
         store.meta_set(f"verif_{role}", str(int(time.time())))
@@ -619,8 +715,10 @@ def _run_tool(
     raise ToolError("herramienta desconocida")
 
 
-def _tools_for(role: str) -> list[dict[str, Any]]:
+def _tools_for(role: str, fetch: Optional[Fetch] = None) -> list[dict[str, Any]]:
     allowed = TOOLS_BY_ROLE.get(role, set())
+    if fetch is None:
+        allowed = allowed - set(QUERY_TOOLS)
     return [
         {"name": n, "description": d["description"], "inputSchema": _schema(d["model"])}
         for n, d in TOOL_DEFS.items()
@@ -637,7 +735,9 @@ def _rpc_error(rid: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": message}}
 
 
-def _handle_message(store: Store, role: str, msg: Any, ip: str = "") -> Optional[dict[str, Any]]:
+def _handle_message(
+    store: Store, role: str, msg: Any, ip: str = "", fetch: Optional[Fetch] = None
+) -> Optional[dict[str, Any]]:
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
         return _rpc_error(msg.get("id") if isinstance(msg, dict) else None, -32600, "peticion invalida")
     method = msg["method"]
@@ -655,21 +755,21 @@ def _handle_message(store: Store, role: str, msg: Any, ip: str = "") -> Optional
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
                 "instructions": (
-                    "Cola de propuestas de AnotherShop. Las herramientas solo guardan propuestas; "
-                    "nada se registra en el CRM desde aqui."
+                    "Puente de AnotherShop. Las propuestas solo se guardan y las consultas solo leen; "
+                    "nada se registra ni se cambia en el CRM desde aqui."
                 ),
             },
         )
     if method == "ping":
         return _rpc_result(rid, {})
     if method == "tools/list":
-        return _rpc_result(rid, {"tools": _tools_for(role)})
+        return _rpc_result(rid, {"tools": _tools_for(role, fetch)})
     if method == "tools/call":
         if not isinstance(params, dict) or not isinstance(params.get("name"), str):
             return _rpc_error(rid, -32602, "falta name")
         store.purge()
         try:
-            result = _run_tool(store, role, params["name"], params.get("arguments") or {}, ip)
+            result = _run_tool(store, role, params["name"], params.get("arguments") or {}, ip, fetch)
             text = json.dumps(result, ensure_ascii=False)
             return _rpc_result(rid, {"content": [{"type": "text", "text": text}], "isError": False})
         except ToolError as exc:
@@ -694,6 +794,7 @@ def create_app(
     db_path: Optional[str] = None,
     tokens: Optional[dict[str, str]] = None,
     trigger: Optional[Callable[["Store"], "RoutineTrigger"]] = None,
+    fetch: Optional[Fetch] = None,
 ) -> FastAPI:
     tokens = tokens or {
         ROLE_MUSE: os.getenv("BRIDGE_TOKEN_MUSE", ""),
@@ -715,6 +816,7 @@ def create_app(
         else RoutineTrigger(store, os.getenv("ROUTINE_FIRE_URL", ""), os.getenv("ROUTINE_FIRE_TOKEN", ""))
     )
     store.on_new_proposal = routine.poke
+    fetch = fetch or gateway_reader(os.getenv("GATEWAY_URL", ""), os.getenv("GATEWAY_READ_TOKEN", ""))
     hits: dict[str, deque[float]] = defaultdict(deque)
 
     app = FastAPI(title=SERVER_NAME, docs_url=None, redoc_url=None, openapi_url=None)
@@ -787,11 +889,15 @@ def create_app(
             return reply(_rpc_error(None, -32700, "JSON invalido"), 400)
 
         if isinstance(message, list):
-            replies = [r for r in (_handle_message(store, role, m, ip) for m in message[:20]) if r is not None]
+            replies = []
+            for m in message[:20]:
+                r = await run_in_threadpool(_handle_message, store, role, m, ip, fetch)
+                if r is not None:
+                    replies.append(r)
             if not replies:
                 return Response(status_code=202, headers=secure_headers)
             return reply(replies)
-        response = _handle_message(store, role, message, ip)
+        response = await run_in_threadpool(_handle_message, store, role, message, ip, fetch)
         if response is None:
             return Response(status_code=202, headers=secure_headers)
         return reply(response)
