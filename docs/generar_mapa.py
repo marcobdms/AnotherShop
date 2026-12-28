@@ -143,9 +143,9 @@ rect(40, Z - 10, 1990, 292, "#fbf7ff", MORADO, 1.4, 10)
 t(60, Z + 20, "Ventas que llegan por WhatsApp (automático)", 19, MORADO, 700)
 box(60, Z + 40, 260, 220, "Marco en WhatsApp", ["Revisa la venta o el pago y se lo reenvía a Muse. Lo que manda ya está aprobado."])
 box(430, Z + 40, 290, 220, "Muse", ["IA de Meta. Entiende el mensaje y lo convierte en una propuesta. Envía y termina.", "No ve la base de datos."], MORADO, "WhatsApp")
-box(830, Z + 40, 320, 220, "Puente", ["Buzón de propuestas. Tiene su propia base pequeña (SQLite).", "También contesta a Muse cuánto se vendió y quién debe."], AZUL, "Coolify. Carpeta: bridge/")
+box(830, Z + 40, 320, 220, "Puente", ["Buzón de propuestas. Tiene su propia base pequeña (SQLite).", "También contesta a Muse cuánto se vendió y quién debe."], AZUL, "Coolify, app Agentes. Carpeta: bridge/")
 box(1260, Z + 40, 310, 220, "Rutina de Claude", ["Se despierta sola, lee cada propuesta, busca la prenda y la clienta y decide: registrar o dejar pendiente."], MORADO, "claude.ai (nube)")
-box(1680, Z + 40, 330, 220, "Pasarela", ["Única puerta de la IA al CRM. Frena precios raros, ventas repetidas y referencias ya usadas. No puede borrar."], AZUL, "Coolify. Carpeta: agent_gateway/")
+box(1680, Z + 40, 330, 220, "Pasarela", ["Única puerta de la IA al CRM. Frena precios raros, ventas repetidas y referencias ya usadas. No puede borrar."], AZUL, "Coolify, app Agentes. agent_gateway/")
 for a, b, s in ((320, 426, "reenvía"), (720, 826, "propone"), (1150, 1256, "despierta"), (1570, 1676, "registra")):
     arrow([(a, Z + 150), (b, Z + 150)], s, MORADO, (a + b) / 2, Z + 139)
 box(2080, Z + 40, 260, 220, "Copias", ["Una copia diaria en la VPS (carpeta backup/) y otra cifrada en un repo privado de GitHub. Nunca se borran."], AZUL, "Coolify y GitHub")
@@ -280,7 +280,6 @@ cols = [
         ("Apartar la prenda", "Dos clientas pueden pedir la misma prenda única. Se la lleva la primera que confirmes."),
     ]),
     ("A medias", NARANJA, [
-        ("Juntar puente y pasarela", "El código está listo y probado (carpeta agentes/). Falta activarlo en Coolify."),
         ("Agotado se marca a mano", "Al vender baja el stock, pero la tienda sigue mostrando la prenda hasta marcarla en Admin. Al anular, igual."),
         ("Pago por la web", "Funciona, pero todavía no ha pasado ningún pedido real pagado de principio a fin."),
         ("Abonos por WhatsApp", "Las ventas ya se probaron. Los abonos y las ventas de varias prendas, todavía no."),

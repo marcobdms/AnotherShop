@@ -118,7 +118,7 @@ Marco reenvia ventas/pagos (ya revisados por el) a Muse por WhatsApp
   -> marca cada propuesta como procesada / rechazada / pendiente y deja un informe
 ```
 
-Componentes (los tres en Coolify, cada uno con su Dockerfile; URLs, tokens y UUID estan en Coolify y en `privado/`, no aqui):
+Componentes (puente y pasarela corren juntos en Coolify, en la app "AnotherShop Agentes"; URLs, tokens y UUID estan en Coolify y en `privado/`, no aqui):
 
 | Pieza | Que es | Seguridad |
 |---|---|---|
