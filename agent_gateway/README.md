@@ -10,7 +10,7 @@ El entorno en la nube de la rutina de Claude no permite conexiones directas a Po
 
 ## Despliegue (Coolify)
 - Build pack Dockerfile, **base directory `/`**, Dockerfile `/agent_gateway/Dockerfile`, puerto 8080.
-- Variables: `SUPABASE_DATABASE_URL` (rol `ai_ops`) y `AGENT_GATEWAY_TOKEN` (>= 32 caracteres). Opcional: `AGENT_GATEWAY_READ_TOKEN` (>= 32, distinto), que solo puede hacer GET a `/v1/reportes/*`.
+- Variables: `SUPABASE_DATABASE_URL` (rol `ai_ops`) y `AGENT_GATEWAY_TOKEN` (>= 32 caracteres). La clave de lectura del puente (solo GET a `/v1/reportes/*`) no se configura: se comprueba contra `<puente>/huella-lectura`. `BRIDGE_PUBLIC_URL` permite cambiar la direccion del puente.
 
 ## Pruebas
 ```

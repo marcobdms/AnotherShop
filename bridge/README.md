@@ -15,12 +15,7 @@ Este servicio **no tiene credenciales de la base de datos ni escribe en el CRM**
 | `BRIDGE_TOKEN_CLAUDE` | Token Bearer de Claude Code (>= 32 caracteres, distinto del anterior) |
 | `BRIDGE_DB` | Ruta de la base SQLite. En Docker ya es `/data/bridge.db` |
 
-Opcionales, para que Muse pueda **consultar** ventas y deudas (sin ellas, esas herramientas no aparecen):
-
-| Variable | Descripcion |
-|---|---|
-| `GATEWAY_URL` | URL `https://` de la pasarela (`agent_gateway`) |
-| `GATEWAY_READ_TOKEN` | El mismo valor que `AGENT_GATEWAY_READ_TOKEN` de la pasarela |
+Las consultas de ventas y deudas no necesitan configuracion: el puente genera su clave de solo lectura en `/data` y la pasarela la reconoce por la huella publicada en `/huella-lectura`. Si cambian los dominios, ajusta `GATEWAY_URL_DEFAULT` (puente) y `BRIDGE_URL_DEFAULT` (pasarela), o usa las variables `GATEWAY_URL` / `BRIDGE_PUBLIC_URL`. Para cortar las consultas de inmediato: `bloquear_entrada`.
 
 Herramientas de consulta: `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`. Solo drop activo, importes en USD, maximo 120 consultas/hora, desactivadas si la entrada esta bloqueada. No devuelven telefonos, emails, notas ni referencias de pago.
 

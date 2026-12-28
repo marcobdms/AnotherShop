@@ -1,3 +1,4 @@
+import hashlib
 import os
 import sys
 
@@ -9,7 +10,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "backend"))
 import pytest
 from fastapi.testclient import TestClient
 
-from gateway import create_app
+from gateway import LectorPuente, create_app
 
 TOKEN = "t" * 40
 H = {"Authorization": f"Bearer {TOKEN}"}
@@ -83,23 +84,44 @@ def test_body_too_big(client):
 
 
 READ = "r" * 40
+PUBLISHED = hashlib.sha256(READ.encode()).hexdigest()
 
 
-def test_read_token_only_reaches_reports():
-    c = TestClient(create_app(TOKEN, READ))
+def test_bridge_key_only_reaches_reports():
+    c = TestClient(create_app(TOKEN, LectorPuente("https://puente", lambda url: PUBLISHED)))
     h = {"Authorization": f"Bearer {READ}"}
     for path in ("/v1/prendas/1", "/v1/clientes?q=ana", "/v1/referencias?ref=abcd", f"/v1/propuestas/{PID}/registro"):
-        assert c.get(path, headers=h).status_code == 403
+        assert c.get(path, headers=h).status_code == 401
     for path in ("/v1/clientes", "/v1/ventas", "/v1/abonos", "/v1/reportes/resumen"):
-        assert c.post(path, json={}, headers=h).status_code == 403
+        assert c.post(path, json={}, headers=h).status_code == 401
     # llega a la validacion del informe (422), es decir, paso el control de acceso
     assert c.get("/v1/reportes/resumen?periodo=siglo", headers=h).status_code == 422
+    other = {"Authorization": "Bearer " + "x" * 40}
+    assert c.get("/v1/reportes/resumen?periodo=siglo", headers=other).status_code == 401
 
 
-def test_read_token_must_be_strong_and_distinct():
-    for bad in ("corto", TOKEN):
-        with pytest.raises(RuntimeError):
-            create_app(TOKEN, bad)
+def test_bridge_key_is_cached_rotates_and_expires(monkeypatch):
+    now, published, calls = [1000.0], [PUBLISHED], []
+    monkeypatch.setattr("gateway.time.monotonic", lambda: now[0])
+
+    def descargar(url):
+        calls.append(url)
+        if not published[0]:
+            raise OSError("puente caido")
+        return published[0]
+
+    lector = LectorPuente("https://puente/", descargar)
+    assert lector.valida(READ.encode()) and lector.valida(READ.encode())
+    assert calls == ["https://puente/huella-lectura"]
+    assert not lector.valida(b"mala") and len(calls) == 1  # no se le puede forzar a llamar sin parar
+    published[0] = ""
+    now[0] += lector.TTL + 1
+    assert not lector.valida(READ.encode())  # sin huella reciente no se acepta nada
+    published[0] = hashlib.sha256(b"nueva").hexdigest()
+    now[0] += lector.REINTENTO
+    assert lector.valida(b"nueva") and not lector.valida(READ.encode())
+    with pytest.raises(RuntimeError):
+        LectorPuente("http://puente")
 
 
 def test_period_ranges():

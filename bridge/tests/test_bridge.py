@@ -350,14 +350,14 @@ def test_query_tools_hidden_until_configured(client):
     assert is_error
 
 
-def test_muse_can_query_and_claude_cannot(tmp_path):
+def test_muse_and_claude_can_query(tmp_path):
     seen = []
     c = _with_fetch(tmp_path, lambda report, params: seen.append((report, params)) or {"ok": report})
     names = {t["name"] for t in rpc(c, MUSE, "tools/list")["result"]["tools"]}
     assert QUERY_NAMES <= names
     assert call(c, MUSE, "resumen_ventas", {"periodo": "hoy"}) == (False, {"ok": "resumen"})
     assert seen == [("resumen", {"periodo": "hoy"})]
-    assert call(c, CLAUDE, "resumen_ventas", {})[0]
+    assert call(c, CLAUDE, "resumen_ventas", {}) == (False, {"ok": "resumen"})
     assert call(c, MUSE, "estado_cliente", {"nombre": "a"})[0]  # nombre demasiado corto
 
 
@@ -373,11 +373,22 @@ def test_queries_stop_when_locked_and_never_leak_errors(tmp_path):
     assert is_error and "bloqueado" in text
 
 
-def test_gateway_reader_requires_https_and_strong_token():
+def test_gateway_reader_requires_https():
     from app.main import gateway_reader
 
-    assert gateway_reader("", "") is None
-    assert gateway_reader("https://x", "") is None  # sin token no se activa (ni tumba el puente)
-    for url, token in (("http://x", "r" * 40), ("https://x", "corto"), ("", "r" * 40)):
-        with pytest.raises(RuntimeError):
-            gateway_reader(url, token)
+    assert gateway_reader("", "r" * 40) is None
+    with pytest.raises(RuntimeError):
+        gateway_reader("http://x", "r" * 40)
+
+
+def test_read_key_survives_restarts_and_only_its_hash_is_published(tmp_path):
+    import hashlib
+
+    from app.main import Store
+
+    db = str(tmp_path / "k.db")
+    make = lambda: TestClient(create_app(db, {"muse": MUSE, "claude": CLAUDE}))  # noqa: E731
+    first = make().get("/huella-lectura").json()
+    key = Store(db).read_token()
+    assert len(key) >= 32 and first == {"sha256": hashlib.sha256(key.encode()).hexdigest()}
+    assert make().get("/huella-lectura").json() == first

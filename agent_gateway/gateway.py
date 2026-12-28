@@ -7,24 +7,30 @@ el prompt):
 
   lectura : prenda, cliente (busqueda tolerante), resumen de cliente, referencia de pago, registro de propuesta
   escritura: crear cliente, registrar venta, registrar abono (todo con la etiqueta puente:<id>)
-  informes : /v1/reportes/* (reportes.py); un segundo token de SOLO LECTURA llega unicamente ahi
+  informes : /v1/reportes/* (reportes.py); la clave de SOLO LECTURA del puente llega unicamente ahi
 
 Se conecta con el rol restringido ai_ops (sin DELETE, sin tablas de administracion;
-todo queda en public.audit_log). Auth: Bearer (AGENT_GATEWAY_TOKEN; AGENT_GATEWAY_READ_TOKEN opcional).
+todo queda en public.audit_log). Auth: Bearer (AGENT_GATEWAY_TOKEN). Para informes vale ademas la clave que genera
+el puente, comprobada contra la huella que este publica (no hay que configurarla).
 """
 from __future__ import annotations
 
 import difflib
+import hashlib
 import hmac
+import json
 import os
 import re
+import threading
 import time
 import unicodedata
+import urllib.request
 from collections import deque
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any, Literal, Optional
+from typing import Any, Callable, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
@@ -43,6 +49,42 @@ MAX_QTY_PER_ITEM = 5
 MAX_SALE_USD = Decimal("1000")
 MAX_PAYMENT_USD = Decimal("1500")
 PROPOSAL_ID = re.compile(r"^[a-f0-9]{32}$")
+BRIDGE_URL_DEFAULT = "https://2tasssotwslk9n20cxbtrcu1.178.104.122.41.sslip.io"
+
+
+# ------------------------------------------------------- clave de solo lectura
+def _descargar_huella(url: str) -> str:
+    with urllib.request.urlopen(url, timeout=10) as resp:  # noqa: S310 (https comprobado abajo)
+        return str(json.loads(resp.read(1000))["sha256"])
+
+
+class LectorPuente:
+    """Valida la clave de lectura del puente contra la huella que este publica por HTTPS."""
+
+    TTL = 300      # una clave cambiada deja de valer en 5 minutos como mucho
+    REINTENTO = 30  # nadie puede hacernos llamar al puente mas a menudo que esto
+
+    def __init__(self, bridge_url: str, descargar: Callable[[str], str] = _descargar_huella) -> None:
+        if not bridge_url.startswith("https://"):
+            raise RuntimeError("BRIDGE_PUBLIC_URL debe ser https")
+        self.url = bridge_url.rstrip("/") + "/huella-lectura"
+        self.descargar = descargar
+        self._lock = threading.Lock()
+        self._huella = ""
+        self._vista = self._intento = float("-inf")
+
+    def valida(self, candidata: bytes) -> bool:
+        digest = hashlib.sha256(candidata).hexdigest()
+        with self._lock:
+            now = time.monotonic()
+            vigente = now - self._vista < self.TTL
+            if not (vigente and hmac.compare_digest(digest, self._huella)) and now - self._intento >= self.REINTENTO:
+                self._intento = now
+                try:
+                    self._huella, self._vista = self.descargar(self.url), now
+                except Exception:  # noqa: BLE001 - sin puente no hay huella nueva
+                    pass
+            return now - self._vista < self.TTL and hmac.compare_digest(digest, self._huella)
 
 
 # ---------------------------------------------------------------- utilidades
@@ -161,13 +203,10 @@ def _search_clients(conn: Any, q: str) -> list[dict[str, Any]]:
 
 
 # ----------------------------------------------------------------- aplicacion
-def create_app(token: Optional[str] = None, read_token: Optional[str] = None) -> FastAPI:
+def create_app(token: Optional[str] = None, lector: Optional[LectorPuente] = None) -> FastAPI:
     token = token if token is not None else os.getenv("AGENT_GATEWAY_TOKEN", "")
     if len(token) < 32:
         raise RuntimeError("AGENT_GATEWAY_TOKEN debe existir y tener al menos 32 caracteres")
-    read_token = read_token if read_token is not None else os.getenv("AGENT_GATEWAY_READ_TOKEN", "")
-    if read_token and (len(read_token) < 32 or read_token == token):
-        raise RuntimeError("AGENT_GATEWAY_READ_TOKEN debe tener al menos 32 caracteres y ser distinto del principal")
 
     app = FastAPI(title="anothershop-agent-gateway", docs_url=None, redoc_url=None, openapi_url=None)
     hits: deque[float] = deque()
@@ -179,11 +218,12 @@ def create_app(token: Optional[str] = None, read_token: Optional[str] = None) ->
         header = request.headers.get("authorization", "")
         candidate = header[7:].strip().encode() if header.lower().startswith("bearer ") else b""
         full = hmac.compare_digest(candidate, token.encode())
-        read_only = bool(read_token) and hmac.compare_digest(candidate, read_token.encode())
-        if not (full or read_only):
+        # la clave del puente SOLO sirve para leer informes; en el resto es un token invalido
+        solo_informes = request.method == "GET" and request.url.path.startswith("/v1/reportes/")
+        if not full and not (
+            solo_informes and lector and candidate and await run_in_threadpool(lector.valida, candidate)
+        ):
             return JSONResponse({"detail": {"codigo": "no_autorizado", "mensaje": "token invalido"}}, status_code=401)
-        if not full and not (request.method == "GET" and request.url.path.startswith("/v1/reportes/")):
-            return JSONResponse({"detail": {"codigo": "solo_lectura", "mensaje": "este token solo consulta informes"}}, status_code=403)
         now = time.time()
         while hits and now - hits[0] > 60:
             hits.popleft()
@@ -393,4 +433,8 @@ def create_app(token: Optional[str] = None, read_token: Optional[str] = None) ->
 
 # uvicorn gateway:app. Si falta el token el proceso no arranca (nunca queda abierto).
 # Los tests ponen GATEWAY_TESTING=1 y usan create_app() con su propio token.
-app: Optional[FastAPI] = None if os.getenv("GATEWAY_TESTING") == "1" else create_app()
+app: Optional[FastAPI] = (
+    None
+    if os.getenv("GATEWAY_TESTING") == "1"
+    else create_app(lector=LectorPuente(os.getenv("BRIDGE_PUBLIC_URL", BRIDGE_URL_DEFAULT)))
+)
