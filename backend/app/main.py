@@ -180,6 +180,20 @@ class Filtros(BaseModel):
     generos: list[str]
 
 
+# Campos internos del negocio que nunca salen por el catalogo publico.
+_PRIVATE_PRODUCT_FIELDS = {"precio_coste", "meta_id"}
+
+
+def _public_catalog(catalog: dict, inventory: dict) -> dict:
+    """Solo lo que la tienda necesita: sin coste, sin datos de cobro y sin historial."""
+    productos = _expand_products(_mark_trending(catalog["productos"]), inventory)
+    return {
+        "meta": MetaTienda(**catalog["meta"]).model_dump(),
+        "filtros": catalog["filtros"],
+        "productos": [{k: v for k, v in p.items() if k not in _PRIVATE_PRODUCT_FIELDS} for p in productos],
+    }
+
+
 # ── Endpoints públicos ─────────────────────────────────────────────────────────
 
 @app.get(
@@ -233,13 +247,10 @@ def get_filters():
 
 @app.get(
     "/api/catalog",
-    summary="Catálogo completo (meta + filtros + productos) — uso interno",
+    summary="Catálogo de la tienda (meta + filtros + productos) — público",
 )
 def get_catalog():
-    catalog = load_catalog()
-    inventory = load_inventory()
-    catalog["productos"] = _expand_products(_mark_trending(catalog["productos"]), inventory)
-    return catalog
+    return _public_catalog(load_catalog(), load_inventory())
 
 
 @app.get("/", include_in_schema=False)
