@@ -13,8 +13,8 @@ Negocio pequeno de reventa de ropa (compra en EUR, vende en USD a clientas de Ve
 - Vista completa: `docs/mapa.svg`. Si cambias arquitectura, tablas o cierras un pendiente, edita `docs/generar_mapa.py` y vuelve a generarlo.
 - `backend/` FastAPI + SQLAlchemy Core; el CRM escribe via `backend/app/crm_repository.py` (`create_client`, `create_sale_tx`, `create_payment_tx`, `cancel_sale`, `update_sale`, `return_sale_item`). Migraciones SQL en `backend/sql/`.
 - `crm-frontend/` panel privado (React/Vite); `frontend/` tienda publica. Ambos se despliegan en Vercel al hacer push a `main`.
-- `bridge/` puente MCP Muse <-> Claude; `agent_gateway/` API del agente; `agentes/` los despliega juntos (una sola app en Coolify); `backup/` copias diarias.
-- Base de datos: Supabase (esquemas `public` catalogo y `crm` ventas). Backend, puente, pasarela y backups corren en Coolify.
+- `bridge/` puente MCP Muse <-> Claude; `agent_gateway/` API del agente; `agentes/` los despliega juntos (una sola app en Coolify); `backup/` copias en la VPS, retirado: ahora las hace el repo privado `anothershop-copias` (GitHub Actions).
+- Base de datos: Supabase (esquemas `public` catalogo y `crm` ventas). En Coolify hay dos apps: backend y Agentes (puente + pasarela).
 
 ## Flujo de ventas (resumen)
 Muse (agente de WhatsApp) propone -> `bridge/` dispara la rutina de Claude en la nube (tarea programada de claude.ai, Sonnet) -> la rutina registra via `agent_gateway/` y marca la propuesta. Muse envia y termina; no espera resultado. Detalle y reglas en el README.

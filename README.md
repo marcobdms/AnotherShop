@@ -8,7 +8,7 @@ Monorepo privado de la tienda. Contiene:
 - `bridge/`: puente MCP entre Muse (agente de WhatsApp) y la rutina de Claude. Ver "Automatizacion de ventas".
 - `agent_gateway/`: pasarela HTTPS estrecha por la que la rutina en la nube lee y escribe en el CRM.
 - `agentes/`: un solo servicio en Coolify que junta `bridge/` y `agent_gateway/` (Dockerfile y reparto por ruta: `/v1/*` pasarela, el resto puente). El codigo de cada uno sigue en su carpeta.
-- `backup/`: copia diaria de la base de datos (servicio aparte en Coolify).
+- `backup/`: antiguo servicio de copias en la VPS, ya retirado. Las copias se hacen en el repo privado `anothershop-copias`.
 - `ios/`: cliente iOS en desarrollo.
 
 > El repositorio es **publico**: nunca se suben claves, tokens, cadenas de conexion ni la carpeta `privado/` (esta excluida de git).
@@ -137,7 +137,7 @@ Otras piezas relacionadas:
 - **Rol `ai_ops`**: puede leer/escribir las tablas del CRM y actualizar stock/disponibilidad, no puede borrar; todo cambio queda en `public.audit_log` (`backend/sql/018_*`).
 - **Rol `app_backend`**: el backend ya no usa `postgres`. Puede leer/escribir las tablas de `public` y `crm`, pero no `audit_log`, ni TRUNCATE, ni DDL (la contrasena vive solo en Coolify y en `privado/`). Si una migracion crea una tabla nueva, los privilegios por defecto ya se la dan; las vistas y funciones nuevas hay que conceder a mano. `backend/sql/020_endurecimiento.sql` anade auditoria a `admin_users` (sin guardar claves) y `configuracion_catalogo`.
 - **Devoluciones**: `crm.devoluciones` (`backend/sql/019_devoluciones.sql`), endpoint `POST /ventas/{id}/items/{item_id}/devolucion` y boton "Devolver" en el CRM. Reponen stock y descuentan el total.
-- **Copias de seguridad**: `backup/` hace un `pg_dump` al dia (03:00 Venezuela) en un volumen de la VPS, uno por fecha, sin borrar ni sobrescribir; usa un rol de solo lectura `backup_ro`. No incluye imagenes de Storage ni el esquema `auth`. Supabase esta en plan free (sin copias propias): estas son las unicas. Ademas, un repo privado de GitHub (`anothershop-copias`) hace otra copia diaria a las 03:30 con GitHub Actions, cifrada; la clave para abrirla esta en `privado/copias_clave_privada.pem` y no se sube a ningun sitio. Como restaurar: README de ese repo.
+- **Copias de seguridad**: el repo privado de GitHub `anothershop-copias` hace una copia diaria (03:30 Venezuela) con GitHub Actions: `pg_dump` con el rol de solo lectura `backup_ro`, la restaura en una base temporal para comprobar que sirve, la cifra y la guarda por fecha sin borrar las anteriores. La clave para abrirlas esta en `privado/copias_clave_privada.pem` y no se sube a ningun sitio. Como restaurar: README de ese repo. No incluye imagenes de Storage ni el esquema `auth`. Supabase esta en plan free (sin copias propias): estas son las unicas. La app de copias de la VPS (`backup/`) se retiro el 28/12/2026.
 
 Despliegue de `agentes/`: base directory `/`, Dockerfile `/agentes/Dockerfile`, puerto 8080, volumen en `/data`, y las variables de ambos (tokens del puente, `AGENT_GATEWAY_TOKEN`, `SUPABASE_DATABASE_URL` del rol `ai_ops`, `ROUTINE_FIRE_*`). Todos los dominios van en la misma app.
 

@@ -169,11 +169,10 @@
 <text x="1623.0" y="1179" font-size="14.5" fill="#7e22ce" font-weight="600" text-anchor="middle">registra</text>
 <rect x="2080" y="1080" width="260" height="220" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="2"/>
 <text x="2096" y="1109" font-size="20" fill="#1d4ed8" font-weight="700" text-anchor="start">Copias</text>
-<text x="2096" y="1130" font-size="14" fill="#555555" font-weight="400" text-anchor="start">Coolify y GitHub</text>
-<text x="2096" y="1156" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Una copia diaria en la VPS</text>
-<text x="2096" y="1177" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">(carpeta backup/) y otra</text>
-<text x="2096" y="1198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cifrada en un repo privado</text>
-<text x="2096" y="1219" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">de GitHub. Nunca se borran.</text>
+<text x="2096" y="1130" font-size="14" fill="#555555" font-weight="400" text-anchor="start">GitHub: anothershop-copias</text>
+<text x="2096" y="1156" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Una copia diaria, cifrada y</text>
+<text x="2096" y="1177" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">probada, en un repo privado</text>
+<text x="2096" y="1198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">de GitHub. Nunca se borran.</text>
 <polyline points="1845,1080 1845,1010 2372,1010 2372,505 2326,505" fill="none" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#b)"/>
 <text x="1860" y="1002" font-size="14.5" fill="#1d4ed8" font-weight="600" text-anchor="start">guarda la venta o el abono</text>
 <polyline points="2340,1190 2404,1190 2404,550 2326,550" fill="none" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#b)"/>

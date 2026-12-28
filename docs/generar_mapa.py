@@ -148,7 +148,7 @@ box(1260, Z + 40, 310, 220, "Rutina de Claude", ["Se despierta sola, lee cada pr
 box(1680, Z + 40, 330, 220, "Pasarela", ["Única puerta de la IA al CRM. Frena precios raros, ventas repetidas y referencias ya usadas. No puede borrar."], AZUL, "Coolify, app Agentes. agent_gateway/")
 for a, b, s in ((320, 426, "reenvía"), (720, 826, "propone"), (1150, 1256, "despierta"), (1570, 1676, "registra")):
     arrow([(a, Z + 150), (b, Z + 150)], s, MORADO, (a + b) / 2, Z + 139)
-box(2080, Z + 40, 260, 220, "Copias", ["Una copia diaria en la VPS (carpeta backup/) y otra cifrada en un repo privado de GitHub. Nunca se borran."], AZUL, "Coolify y GitHub")
+box(2080, Z + 40, 260, 220, "Copias", ["Una copia diaria, cifrada y probada, en un repo privado de GitHub. Nunca se borran."], AZUL, "GitHub: anothershop-copias")
 arrow([(1845, Z + 40), (1845, Z - 30), (2372, Z - 30), (2372, Y + 255), (2326, Y + 255)], "", AZUL)
 t(1860, Z - 38, "guarda la venta o el abono", 14.5, AZUL, 600)
 arrow([(2340, Z + 150), (2404, Z + 150), (2404, Y + 300), (2326, Y + 300)], "", AZUL)
