@@ -12,7 +12,7 @@ Negocio pequeno de reventa de ropa (compra en EUR, vende en USD a clientas de Ve
 ## Mapa
 - `backend/` FastAPI + SQLAlchemy Core; el CRM escribe via `backend/app/crm_repository.py` (`create_client`, `create_sale_tx`, `create_payment_tx`, `cancel_sale`, `update_sale`, `return_sale_item`). Migraciones SQL en `backend/sql/`.
 - `crm-frontend/` panel privado (React/Vite); `frontend/` tienda publica. Ambos se despliegan en Vercel al hacer push a `main`.
-- `bridge/` puente MCP Muse <-> Claude; `agent_gateway/` API del agente; `backup/` copias diarias.
+- `bridge/` puente MCP Muse <-> Claude; `agent_gateway/` API del agente; `agentes/` los despliega juntos (una sola app en Coolify); `backup/` copias diarias.
 - Base de datos: Supabase (esquemas `public` catalogo y `crm` ventas). Backend, puente, pasarela y backups corren en Coolify.
 
 ## Flujo de ventas (resumen)
