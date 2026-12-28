@@ -148,7 +148,7 @@ box(1260, Z + 40, 310, 220, "Rutina de Claude", ["Se despierta sola, lee cada pr
 box(1680, Z + 40, 330, 220, "Pasarela", ["Única puerta de la IA al CRM. Frena precios raros, ventas repetidas y referencias ya usadas. No puede borrar."], AZUL, "Coolify. Carpeta: agent_gateway/")
 for a, b, s in ((320, 426, "reenvía"), (720, 826, "propone"), (1150, 1256, "despierta"), (1570, 1676, "registra")):
     arrow([(a, Z + 150), (b, Z + 150)], s, MORADO, (a + b) / 2, Z + 139)
-box(2080, Z + 40, 260, 220, "Copias", ["Una copia diaria de la base, a las 03:00 de Venezuela. Nunca borra las anteriores."], AZUL, "Coolify. Carpeta: backup/")
+box(2080, Z + 40, 260, 220, "Copias", ["Una copia diaria en la VPS (carpeta backup/) y otra cifrada en un repo privado de GitHub. Nunca se borran."], AZUL, "Coolify y GitHub")
 arrow([(1845, Z + 40), (1845, Z - 30), (2372, Z - 30), (2372, Y + 255), (2326, Y + 255)], "", AZUL)
 t(1860, Z - 38, "guarda la venta o el abono", 14.5, AZUL, 600)
 arrow([(2340, Z + 150), (2404, Z + 150), (2404, Y + 300), (2326, Y + 300)], "", AZUL)
@@ -275,7 +275,6 @@ P = fy + 24
 seccion(P, "4. Lo que está a medias o falta", "De más a menos importante en cada columna")
 cols = [
     ("Falta", ROJO, [
-        ("Copias fuera del servidor", "Las copias están en la misma máquina que el resto. Si se pierde, se pierden."),
         ("Copiar fotos y cuentas", "La copia diaria trae los datos, pero no las fotos, los comprobantes ni las cuentas de clientas."),
         ("Recuperar contraseña", "La clienta que olvida su contraseña no puede cambiarla. Está el correo diseñado, falta la pantalla."),
         ("Apartar la prenda", "Dos clientas pueden pedir la misma prenda única. Se la lleva la primera que confirmes."),
