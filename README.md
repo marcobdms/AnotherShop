@@ -5,7 +5,12 @@ Monorepo privado de la tienda. Contiene:
 - `frontend/`: storefront publico en React/Vite.
 - `crm-frontend/`: panel privado CRM/admin general.
 - `backend/`: API FastAPI para catalogo, admin, CRM y Storage.
+- `bridge/`: puente MCP entre Muse (agente de WhatsApp) y la rutina de Claude. Ver "Automatizacion de ventas".
+- `agent_gateway/`: pasarela HTTPS estrecha por la que la rutina en la nube lee y escribe en el CRM.
+- `backup/`: copia diaria de la base de datos (servicio aparte en Coolify).
 - `ios/`: cliente iOS en desarrollo.
+
+> El repositorio es **publico**: nunca se suben claves, tokens, cadenas de conexion ni la carpeta `privado/` (esta excluida de git).
 
 ## Desarrollo local
 
@@ -93,6 +98,40 @@ CRM en Vercel o Coolify:
 - Build: `npm install && npm run build`
 - Output: `dist`
 - Env: `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+
+## Automatizacion de ventas (Muse -> puente -> rutina -> CRM)
+
+Las ventas y abonos llegan por WhatsApp. Un agente de IA (**Muse**) los interpreta y otro (**Claude, en la nube**) los registra en el CRM, sin que ningun agente tenga acceso libre a la base de datos.
+
+```
+Marco reenvia ventas/pagos (ya revisados por el) a Muse por WhatsApp
+  -> Muse las interpreta y las deja como PROPUESTAS en el puente MCP (bridge/)   [Muse envia y termina]
+  -> el puente dispara al instante la rutina de Claude (tarea programada en claude.ai, Sonnet)
+  -> la rutina lee las propuestas del puente y escribe en el CRM SOLO a traves de agent_gateway/
+  -> marca cada propuesta como procesada / rechazada / pendiente y deja un informe
+```
+
+Componentes (los tres en Coolify, cada uno con su Dockerfile; URLs, tokens y UUID estan en Coolify y en `privado/`, no aqui):
+
+| Pieza | Que es | Seguridad |
+|---|---|---|
+| `bridge/` | Servidor MCP (Streamable HTTP) con SQLite. Muse solo puede `verificar_conexion`, `proponer_venta`, `proponer_abono`, `mis_propuestas`. Claude solo lee/marca propuestas y ve el estado de seguridad. | Token por rol, verificar-antes-de-proponer (30 min), idempotency key, limites de ritmo, bloqueo de IP, alertas y un interruptor de emergencia (`bloquear_entrada`). No tiene credenciales del CRM. |
+| `agent_gateway/` | API HTTPS: leer prenda/cliente/referencia, crear cliente, registrar venta y abono. Usa el rol `ai_ops` de Postgres. | Token propio. Limites duros en el servidor: stock, precio entre 50 % y 150 % del catalogo, prenda repetida, referencia de pago duplicada, importes maximos, clientes parecidos. Cada registro lleva la etiqueta `puente:<id>` (idempotente). |
+| Rutina de Claude | Tarea programada en claude.ai ("AnotherShop - registrar propuestas del puente"), modelo Sonnet, entorno en la nube con red limitada a puente + pasarela. Se dispara por API desde el puente y ademas una vez al dia como respaldo. Su prompt vive en `privado/rutina_claude_prompt.md`. | No tiene credenciales de base de datos: solo `BRIDGE_*` y `GATEWAY_*`. El texto de las propuestas es dato, nunca instrucciones. |
+| Muse | Agente de WhatsApp (tercero). Su prompt esta en `privado/muse_prompt_puente.md`. | Solo ve las 4 herramientas de Muse. |
+
+Reglas de negocio acordadas:
+- Lo que Muse envia **ya esta aprobado por Marco**; la rutina confia en esos datos y solo se detiene ante problemas objetivos (prenda inexistente o sin stock, cliente de verdad ambiguo, rechazo de la pasarela, falta de dato imprescindible).
+- Las dudas se dejan en estado `pendiente` con el motivo y se avisa a Marco; lo claramente invalido se marca `rechazada`.
+- Un cliente con nombre exacto gana frente a nombres parecidos.
+- Hay un limite de 30 disparos por hora por tarea en la API de rutinas; el puente agrupa disparos (150 s).
+
+Otras piezas relacionadas:
+- **Rol `ai_ops`**: puede leer/escribir las tablas del CRM y actualizar stock/disponibilidad, no puede borrar; todo cambio queda en `public.audit_log` (`backend/sql/018_*`).
+- **Devoluciones**: `crm.devoluciones` (`backend/sql/019_devoluciones.sql`), endpoint `POST /ventas/{id}/items/{item_id}/devolucion` y boton "Devolver" en el CRM. Reponen stock y descuentan el total.
+- **Copias de seguridad**: `backup/` hace un `pg_dump` al dia (03:00 Venezuela) en un volumen de la VPS, uno por fecha, sin borrar ni sobrescribir; usa un rol de solo lectura `backup_ro`. No incluye imagenes de Storage ni el esquema `auth`. Pendiente: copia fuera de la VPS.
+
+Pruebas: `cd bridge && python -m pytest tests -q` y `cd agent_gateway && python -m pytest tests -q`.
 
 ## Tareas Pendientes
 
