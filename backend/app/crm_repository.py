@@ -349,6 +349,9 @@ def delete_clients(client_ids: list[str]) -> list[dict[str, Any]]:
         )
         connection.execute(delete(abonos).where(abonos.c.cliente_id.in_(unique_ids)))
         connection.execute(
+            delete(devoluciones).where(devoluciones.c.cliente_id.in_(unique_ids))
+        )
+        connection.execute(
             delete(venta_items).where(venta_items.c.venta_id.in_(sale_ids))
         )
         connection.execute(delete(ventas).where(ventas.c.cliente_id.in_(unique_ids)))

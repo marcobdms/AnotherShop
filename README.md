@@ -13,6 +13,12 @@ Monorepo privado de la tienda. Contiene:
 
 > El repositorio es **publico**: nunca se suben claves, tokens, cadenas de conexion ni la carpeta `privado/` (esta excluida de git).
 
+## Mapa del proyecto
+
+Piezas, base de datos, recorridos y pendientes en una sola imagen (abre `docs/mapa.svg` para ampliarla). Se regenera con `python docs/generar_mapa.py`.
+
+[![Mapa del proyecto](docs/mapa.svg)](docs/mapa.svg)
+
 ## Desarrollo local
 
 Instalar dependencias:

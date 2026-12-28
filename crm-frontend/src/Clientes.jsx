@@ -351,7 +351,7 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
     if (!selected) return
     const ok = window.confirm(
       `Borrar cliente "${selected.nombre}"?\n`
-      + 'Debe tener todas sus compras anuladas. También se borrarán sus abonos, comprobantes y el historial de compras anuladas. El stock no se modificará de nuevo.',
+      + 'Debe tener todas sus compras anuladas. También se borrarán sus abonos, comprobantes, devoluciones y el historial de compras anuladas. El stock no se modificará de nuevo.',
     )
     if (!ok) return
     try {
@@ -733,7 +733,8 @@ export default function Clientes({ active = true, catalogRevision = 0, usuario, 
                         </label>
                       </div>
                       <div className="crm-section-divider">
-                        <button className="crm-link-danger" onClick={handleDeleteClient}>Borrar este cliente</button>
+                        <button className="crm-btn crm-btn--danger" onClick={handleDeleteClient}>Borrar cliente</button>
+                        <p className="crm-mini-meta" style={{ marginTop: '0.4rem' }}>Solo si no tiene compras activas: anúlalas antes en la pestaña Compras.</p>
                       </div>
                     </div>
                   )}
