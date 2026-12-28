@@ -3,6 +3,7 @@ ANOTHER NPC SHOP — FastAPI Backend
 Modelos Pydantic con solo los campos necesarios por endpoint.
 """
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -46,6 +47,11 @@ app = FastAPI(
     description="Catálogo de ropa de Another NPC Shop",
     version="1.0.0",
     lifespan=lifespan,
+    # La documentacion interactiva lista todas las rutas del admin: solo en local.
+    # Para verla en produccion de forma puntual: ENABLE_API_DOCS=true.
+    docs_url="/docs" if os.getenv("ENABLE_API_DOCS", "").strip().lower() == "true" else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if os.getenv("ENABLE_API_DOCS", "").strip().lower() == "true" else None,
 )
 
 # ── CORS ───────────────────────────────────────────────────────────────────────
