@@ -2,7 +2,7 @@
 
 Cola de **propuestas** (ventas y abonos) entre dos agentes, en tu propio servidor:
 
-- **Muse** (Meta) deja propuestas ya interpretadas: `proponer_venta`, `proponer_abono`, `mis_propuestas`.
+- **Muse** (Meta) deja propuestas ya interpretadas: `proponer_venta`, `proponer_abono`, correcciones (`proponer_stock`, `proponer_cambio_talla`, `proponer_disponibilidad`), `mis_propuestas`.
 - **Claude Code** las lee, verifica contra el CRM y las registra aparte: `listar_propuestas`, `obtener_propuesta`, `marcar_propuesta`.
 
 Este servicio **no tiene credenciales de la base de datos ni escribe en el CRM**. Solo guarda propuestas en SQLite (y, si se configura, consulta informes de la pasarela en solo lectura). El contenido de las propuestas es dato no confiable: nunca se ejecuta como instruccion.
@@ -42,7 +42,7 @@ claude mcp add --transport http bridge https://TU-DOMINIO/mcp --header "Authoriz
 
 ## Conectar Muse
 
-Conector MCP personalizado: URL `https://TU-DOMINIO/mcp`, autenticacion por clave de API enviada como `Authorization: Bearer <clave>` (token de Muse). Transporte: Streamable HTTP, puerto 443, sin redirecciones. Lista blanca recomendada: `verificar_conexion`, `proponer_venta`, `proponer_abono`, `mis_propuestas`, `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`.
+Conector MCP personalizado: URL `https://TU-DOMINIO/mcp`, autenticacion por clave de API enviada como `Authorization: Bearer <clave>` (token de Muse). Transporte: Streamable HTTP, puerto 443, sin redirecciones. Lista blanca recomendada: `verificar_conexion`, `proponer_venta`, `proponer_abono`, `proponer_stock`, `proponer_cambio_talla`, `proponer_disponibilidad`, `mis_propuestas`, `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`.
 
 ## Seguridad
 

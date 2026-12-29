@@ -102,7 +102,10 @@ def test_no_redirects_on_mcp_path(client):
 def test_tools_list_depends_on_role(client):
     muse = {t["name"] for t in rpc(client, MUSE, "tools/list")["result"]["tools"]}
     claude = {t["name"] for t in rpc(client, CLAUDE, "tools/list")["result"]["tools"]}
-    assert muse == {"verificar_conexion", "proponer_venta", "proponer_abono", "mis_propuestas"}
+    assert muse == {
+        "verificar_conexion", "proponer_venta", "proponer_abono", "mis_propuestas",
+        "proponer_stock", "proponer_cambio_talla", "proponer_disponibilidad",
+    }
     assert claude == {
         "verificar_conexion", "estado_seguridad", "bloquear_entrada",
         "listar_propuestas", "obtener_propuesta", "marcar_propuesta",
@@ -392,3 +395,21 @@ def test_read_key_survives_restarts_and_only_its_hash_is_published(tmp_path):
     key = Store(db).read_token()
     assert len(key) >= 32 and first == {"sha256": hashlib.sha256(key.encode()).hexdigest()}
     assert make().get("/huella-lectura").json() == first
+
+
+STOCK = {"idempotency_key": "stock-0001", "id_prenda": "410", "talla": "M", "stock_correcto": 1, "motivo": "sobra una"}
+
+
+def test_correction_proposals(client):
+    is_err, created = call(client, MUSE, "proponer_stock", STOCK)
+    assert not is_err and created["tipo"] == "stock" and created["estado"] == "pendiente"
+    assert call(client, MUSE, "proponer_stock", STOCK)[1]["duplicada"] is True
+    assert call(client, CLAUDE, "proponer_stock", STOCK)[0] is True
+    assert call(client, MUSE, "proponer_stock", {**STOCK, "idempotency_key": "stock-0002", "stock_correcto": 99})[0] is True
+
+
+def test_correction_needs_verification_and_has_hourly_limit(fresh, client):
+    for n in range(15):
+        assert call(client, MUSE, "proponer_stock", {**STOCK, "idempotency_key": f"limite-{n:04d}"})[0] is False
+    is_err, msg = call(client, MUSE, "proponer_stock", {**STOCK, "idempotency_key": "limite-9999"})
+    assert is_err and "limite" in msg

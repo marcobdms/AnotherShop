@@ -7,6 +7,7 @@ el prompt):
 
   lectura : prenda, cliente (busqueda tolerante), resumen de cliente, referencia de pago, registro de propuesta
   escritura: crear cliente, registrar venta, registrar abono (todo con la etiqueta puente:<id>)
+  correcciones: stock de una talla, cambio de talla en una venta, prenda visible o agotada (solo drop activo)
   informes : /v1/reportes/* (reportes.py); la clave de SOLO LECTURA del puente llega unicamente ahi
 
 Se conecta con el rol restringido ai_ops (sin DELETE, sin tablas de administracion;
@@ -48,6 +49,8 @@ PRICE_MAX_RATIO = Decimal("1.5")
 MAX_QTY_PER_ITEM = 5
 MAX_SALE_USD = Decimal("1000")
 MAX_PAYMENT_USD = Decimal("1500")
+MAX_STOCK = 20          # existencias maximas que puede dejar una correccion
+MAX_STOCK_DELTA = 5     # cuanto puede subir o bajar de una vez
 PROPOSAL_ID = re.compile(r"^[a-f0-9]{32}$")
 BRIDGE_URL_DEFAULT = "https://2tasssotwslk9n20cxbtrcu1.178.104.122.41.sslip.io"
 
@@ -160,6 +163,30 @@ class AbonoNuevo(_Strict):
     detalle: str = Field(default="", max_length=150)
 
 
+class StockCorreccion(_Strict):
+    proposal_id: str
+    producto_id: str = Field(min_length=1, max_length=20)
+    variante_id: str = Field(min_length=36, max_length=36)
+    talla: str = Field(min_length=1, max_length=12)
+    stock_actual: int = Field(ge=0, le=1000)  # lo que se leyo justo antes: si cambio, no se escribe
+    stock_nuevo: int = Field(ge=0, le=MAX_STOCK)
+
+
+class CambioTalla(_Strict):
+    proposal_id: str
+    venta_id: str = Field(min_length=36, max_length=36)
+    producto_id: str = Field(min_length=1, max_length=20)
+    talla_actual: str = Field(min_length=1, max_length=12)
+    talla_nueva: str = Field(min_length=1, max_length=12)
+    variante_id_nueva: str = Field(min_length=36, max_length=36)
+
+
+class Disponibilidad(_Strict):
+    proposal_id: str
+    producto_id: str = Field(min_length=1, max_length=20)
+    disponible: bool
+
+
 # --------------------------------------------------------------- consultas
 def _find_registro(conn: Any, tag: str) -> dict[str, list[dict[str, Any]]]:
     pat = tag + "%"
@@ -182,6 +209,42 @@ def _require_client(conn: Any, cliente_id: str) -> dict[str, Any]:
     if not rows:
         raise _fail(404, "cliente_no_existe", "no existe ese cliente_id")
     return rows[0]
+
+
+def _prenda_activa(conn: Any, producto_id: str) -> dict[str, Any]:
+    """La prenda, solo si es del drop activo: los drops cerrados no se corrigen."""
+    rows = _rows(conn.execute(
+        text("select id, nombre, disponible, drop_nombre from public.productos where id = :p"), {"p": producto_id}
+    ))
+    if not rows:
+        raise _fail(404, "prenda_no_existe", f"la prenda {producto_id} no existe en el catalogo")
+    if rows[0]["drop_nombre"] != drop_activo():
+        raise _fail(422, "drop_cerrado", f"la prenda {producto_id} no es del drop activo: avisa a Marco")
+    return rows[0]
+
+
+def _stock(conn: Any, producto_id: str, variante_id: str, talla: str) -> int:
+    """Existencias de una talla, bloqueando la fila hasta el final de la transaccion."""
+    rows = _rows(conn.execute(
+        text(
+            "select i.stock from public.inventario i join public.variantes v on v.id = i.variante_id "
+            "where i.variante_id = cast(:v as uuid) and i.talla = :t and v.producto_id = :p for update of i"
+        ),
+        {"v": variante_id, "t": talla, "p": producto_id},
+    ))
+    if not rows:
+        raise _fail(422, "talla_no_existe", f"la prenda {producto_id} no tiene esa talla en ese color: avisa a Marco")
+    return int(rows[0]["stock"] or 0)
+
+
+def _poner_stock(conn: Any, variante_id: str, talla: str, stock: int) -> None:
+    conn.execute(
+        text(
+            "update public.inventario set stock = :s, disponible = :d, actualizado_en = current_timestamp "
+            "where variante_id = cast(:v as uuid) and talla = :t"
+        ),
+        {"s": stock, "d": stock > 0, "v": variante_id, "t": talla},
+    )
 
 
 def _search_clients(conn: Any, q: str) -> list[dict[str, Any]]:
@@ -426,6 +489,95 @@ def create_app(token: Optional[str] = None, lector: Optional[LectorPuente] = Non
                 raise _fail(422, "abono_rechazado", str(exc)) from exc
             balance = _balance(conn, body.cliente_id)
         return JSONResponse({"ya_registrado": False, "abono_id": payment["id"], "monto_usd": float(monto_usd), "saldo_cliente": balance}, status_code=201)
+
+    # --------------------------------------------------------- correcciones
+    @app.post("/v1/correcciones/stock")
+    def corregir_stock(body: StockCorreccion) -> dict[str, Any]:
+        tag = _tag(body.proposal_id)
+        with get_engine().begin() as conn:
+            _prenda_activa(conn, body.producto_id)
+            actual = _stock(conn, body.producto_id, body.variante_id, body.talla)
+            if actual == body.stock_nuevo:
+                return {"ya_aplicado": True, "etiqueta": tag, "stock": actual}
+            if actual != body.stock_actual:
+                raise _fail(409, "stock_cambiado", f"el stock ahora es {actual}, no {body.stock_actual}: vuelve a leer la prenda")
+            if abs(body.stock_nuevo - actual) > MAX_STOCK_DELTA:
+                raise _fail(422, "cambio_excesivo", f"de {actual} a {body.stock_nuevo} es demasiado de una vez: dejala pendiente y avisa a Marco")
+            _poner_stock(conn, body.variante_id, body.talla, body.stock_nuevo)
+        return {"ya_aplicado": False, "etiqueta": tag, "stock_antes": actual, "stock": body.stock_nuevo}
+
+    @app.post("/v1/correcciones/talla")
+    def cambiar_talla(body: CambioTalla) -> dict[str, Any]:
+        """Cambia la talla de una linea ya vendida. No toca precio, total ni abonos."""
+        tag = _tag(body.proposal_id)
+        with get_engine().begin() as conn:
+            conn.execute(text("select pg_advisory_xact_lock(hashtext(:t))"), {"t": tag})
+            venta = _rows(conn.execute(
+                text("select estado, drop_nombre, nota from crm.ventas where id = cast(:v as uuid) for update"),
+                {"v": body.venta_id},
+            ))
+            if not venta:
+                raise _fail(404, "venta_no_existe", "no existe esa venta_id")
+            nota = venta[0]["nota"] or ""
+            if tag in nota:
+                return {"ya_aplicado": True, "etiqueta": tag}
+            if venta[0]["estado"] != "activa" or venta[0]["drop_nombre"] != drop_activo():
+                raise _fail(422, "venta_no_editable", "solo se cambian ventas activas del drop activo")
+            _prenda_activa(conn, body.producto_id)
+            lineas = _rows(conn.execute(
+                text(
+                    "select id::text, variante_id::text, talla, cantidad from crm.venta_items "
+                    "where venta_id = cast(:v as uuid) and producto_id = :p and talla = :t"
+                ),
+                {"v": body.venta_id, "p": body.producto_id, "t": body.talla_actual},
+            ))
+            if len(lineas) != 1:
+                raise _fail(422, "linea_no_clara", f"la venta tiene {len(lineas)} lineas de esa prenda y talla: avisa a Marco")
+            linea = lineas[0]
+            if (linea["variante_id"], linea["talla"]) == (body.variante_id_nueva, body.talla_nueva):
+                raise _fail(422, "sin_cambios", "la venta ya tiene esa talla y color")
+            cantidad = int(linea["cantidad"])
+            libres = _stock(conn, body.producto_id, body.variante_id_nueva, body.talla_nueva)
+            if libres < cantidad:
+                raise _fail(422, "sin_stock", f"no queda stock de la talla {body.talla_nueva}")
+            color = _rows(conn.execute(
+                text("select color, color_hex from public.variantes where id = cast(:v as uuid)"),
+                {"v": body.variante_id_nueva},
+            ))[0]
+            try:  # la variante vieja puede no existir ya (catalogo reimportado)
+                antes = _stock(conn, body.producto_id, linea["variante_id"], linea["talla"])
+                _poner_stock(conn, linea["variante_id"], linea["talla"], antes + cantidad)
+                repuesto = True
+            except HTTPException:
+                repuesto = False
+            _poner_stock(conn, body.variante_id_nueva, body.talla_nueva, libres - cantidad)
+            conn.execute(
+                text(
+                    "update crm.venta_items set variante_id = cast(:n as uuid), talla = :t, color = :c, "
+                    "color_hex = :h where id = cast(:i as uuid)"
+                ),
+                {"n": body.variante_id_nueva, "t": body.talla_nueva, "c": color["color"],
+                 "h": color["color_hex"] or "#000000", "i": linea["id"]},
+            )
+            anotacion = f"{tag} talla {body.producto_id}: {body.talla_actual} -> {body.talla_nueva}."
+            conn.execute(
+                text("update crm.ventas set nota = :n where id = cast(:v as uuid)"),
+                {"n": f"{nota} {anotacion}".strip(), "v": body.venta_id},
+            )
+        return {"ya_aplicado": False, "etiqueta": tag, "cantidad": cantidad, "stock_anterior_repuesto": repuesto}
+
+    @app.post("/v1/correcciones/disponibilidad")
+    def disponibilidad(body: Disponibilidad) -> dict[str, Any]:
+        tag = _tag(body.proposal_id)
+        with get_engine().begin() as conn:
+            prenda_row = _prenda_activa(conn, body.producto_id)
+            if bool(prenda_row["disponible"]) == body.disponible:
+                return {"ya_aplicado": True, "etiqueta": tag, "disponible": body.disponible}
+            conn.execute(
+                text("update public.productos set disponible = :d where id = :p"),
+                {"d": body.disponible, "p": body.producto_id},
+            )
+        return {"ya_aplicado": False, "etiqueta": tag, "disponible": body.disponible}
 
     app.include_router(crear_router(_search_clients))
     return app
