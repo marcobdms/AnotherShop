@@ -119,6 +119,8 @@ class ProductoSyncItem(BaseModel):
 class SyncBody(BaseModel):
     productos: list[ProductoSyncItem]
     usuario: Optional[str] = "admin"
+    # Huella que devolvio export-full al cargar la pagina.
+    version: str = ""
 
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -270,10 +272,20 @@ def admin_export_full():
     dependencies=protected,
 )
 def admin_sync_all(body: SyncBody):
-    result = repository.sync_all(
-        [product.model_dump() for product in body.productos],
-        user=body.usuario or "admin",
-    )
+    try:
+        result = repository.sync_all(
+            [product.model_dump() for product in body.productos],
+            user=body.usuario or "admin",
+            version=body.version,
+        )
+    except repository.CatalogoCambiado as error:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "No se guardó nada: hubo ventas o cambios desde que abriste esta "
+                "página. Recárgala (F5) y vuelve a hacer tu cambio."
+            ),
+        ) from error
     return {"status": "ok", **result}
 
 

@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal
+import hashlib
+import json
 
 from typing import Any, Iterable, Optional
 import os
@@ -377,6 +379,20 @@ def get_inventory(product_id: str) -> dict[str, Any]:
         )
 
 
+class CatalogoCambiado(Exception):
+    """El catalogo ya no es el que se cargo: guardar pisaria cambios."""
+
+
+def _catalog_version(connection: Connection) -> str:
+    """Huella del contenido del catalogo y su stock. Ignora fechas e ids de variante."""
+    contenido = [
+        sorted(_read_products(connection), key=lambda p: p["id"]),
+        _inventory_map(connection),
+    ]
+    crudo = json.dumps(contenido, sort_keys=True, default=str)
+    return hashlib.sha256(crudo.encode("utf-8")).hexdigest()
+
+
 def export_full() -> dict[str, Any]:
     """Exporta el catálogo en formato versionado compatible con 'Pegar JSON'.
 
@@ -385,6 +401,9 @@ def export_full() -> dict[str, Any]:
     pegar directamente sin conversión extra.
     """
     with get_engine().connect() as connection:
+        # La huella va antes de leer: si algo cambia entre medias, el guardado
+        # se rechaza en vez de pisarlo.
+        version = _catalog_version(connection)
         all_products = _read_products(connection)
         inv = _inventory_map(connection)
 
@@ -416,6 +435,7 @@ def export_full() -> dict[str, Any]:
 
         return {
             "schema_version": 2,
+            "version": version,
             "fecha": datetime.now().astimezone().isoformat(),
             "totales": {
                 "productos": len(productos_con_variantes),
@@ -596,17 +616,27 @@ def _replace_inventory(
     product_id: str,
     product_variants: Iterable[dict[str, Any]],
 ) -> None:
+    # Se conserva el id de cada color: las ventas apuntan a el.
+    anteriores = {
+        str(row.color or "").strip().lower(): str(row.id)
+        for row in connection.execute(
+            select(variantes.c.id, variantes.c.color).where(
+                variantes.c.producto_id == product_id
+            )
+        )
+    }
     connection.execute(
         delete(variantes).where(variantes.c.producto_id == product_id)
     )
     now = datetime.now().astimezone()
     for order, variant in enumerate(product_variants):
-        variant_id = str(uuid.uuid4())
+        color = str(variant.get("color") or "Único")
+        variant_id = anteriores.pop(color.strip().lower(), None) or str(uuid.uuid4())
         connection.execute(
             insert(variantes).values(
                 id=variant_id,
                 producto_id=product_id,
-                color=str(variant.get("color") or "Único"),
+                color=color,
                 color_hex=str(variant.get("hex") or "#000000"),
                 imagen=str(variant.get("imagen") or ""),
                 orden=order,
@@ -804,7 +834,8 @@ def sync_all(
     incoming_products: list[dict[str, Any]],
     *,
     user: str,
-) -> dict[str, int]:
+    version: str,
+) -> dict[str, Any]:
     """Sincronización completa y atómica usada por /admin/import."""
     with get_engine().begin() as connection:
         connection.execute(
@@ -813,6 +844,12 @@ def sync_all(
                 "hashtext('another-npc-shop:catalog-sync'))"
             )
         )
+        # Nadie vende ni corrige stock entre la comprobacion y el guardado.
+        connection.execute(
+            text("lock table public.productos, public.inventario in share row exclusive mode")
+        )
+        if version != _catalog_version(connection):
+            raise CatalogoCambiado()
         current_rows = connection.execute(select(productos)).all()
         available = {
             row.id: {
@@ -930,6 +967,7 @@ def sync_all(
             "creados": created,
             "actualizados": updated_count,
             "eliminados": removed,
+            "version": _catalog_version(connection),
         }
 
 

@@ -743,6 +743,7 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
   const [isImported, setIsImported] = useState(false)
   const [loadingInitial, setLoadingInitial] = useState(true)
   const [loadedRevision, setLoadedRevision] = useState(null)
+  const [version, setVersion] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
 
   // ── Carga inicial (Mirror del catálogo) ─────────────────────────────────────
@@ -846,6 +847,7 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
         })
         
         setRows(initialRows)
+        setVersion(data.version || '')
         setHasChanges(false)
         setLoadedRevision(catalogRevision)
       } catch (e) {
@@ -1129,7 +1131,8 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
 
     setImporting(true)
     try {
-      const res = await adminSyncAll(productos, authedUser)
+      const res = await adminSyncAll(productos, authedUser, version)
+      setVersion(res.version || '')
       let msg = `✓ Sincronización exitosa: ${res.creados} creados, ${res.actualizados} actualizados`
       if (res.eliminados > 0) msg += `, ${res.eliminados} eliminados`
       setResult({ ok: true, msg })
@@ -1138,6 +1141,8 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
       onCatalogChanged?.()
       setTimeout(() => setResult(null), 5000)
     } catch (e) {
+      // Con aviso fijo: si se rechaza, no se ha guardado nada y hay que recargar.
+      window.alert(e.message)
       setResult({ ok: false, msg: `Error: ${e.message}` })
       setTimeout(() => setResult(null), 6000)
     } finally {

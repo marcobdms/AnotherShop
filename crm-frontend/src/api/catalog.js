@@ -174,11 +174,11 @@ export async function adminExportFull() {
   }
 }
 
-export async function adminSyncAll(productos, usuario = 'admin') {
+export async function adminSyncAll(productos, usuario = 'admin', version = '') {
   const res = await fetch(`${ADMIN_BASE}/sync-all`, {
     method: 'PUT',
     headers: adminHeaders(),
-    body: JSON.stringify({ productos, usuario }),
+    body: JSON.stringify({ productos, usuario, version }),
   })
   return handleResponse(res)
 }
