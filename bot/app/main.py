@@ -10,6 +10,7 @@ import os
 import threading
 import time
 from collections import defaultdict
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Callable
 
@@ -28,7 +29,7 @@ GRAPH = "https://graph.facebook.com/v23.0"
 VENTANA = 24 * 3600
 LIBERAR = float(os.getenv("BOT_LIBERAR_HORAS", "12")) * 3600  # si nadie la libera, el bot vuelve a atender
 # Se espera a que la clienta termine de escribir: varios mensajes seguidos son una sola respuesta.
-ESPERA = float(os.getenv("BOT_ESPERA_SEGUNDOS", "5"))
+ESPERA = float(os.getenv("BOT_ESPERA_SEGUNDOS", "4"))
 CON_ARCHIVO = {"image", "document", "audio", "video", "sticker"}
 # Lo manda una desconocida: solo se entregan tipos que el navegador no ejecuta.
 TIPOS_SEGUROS = {"image/jpeg", "image/png", "image/webp", "application/pdf", "audio/ogg", "audio/mpeg",
@@ -48,6 +49,36 @@ def enviar_whatsapp(telefono: str, texto: str) -> None:
     r = httpx.post(url, timeout=15, headers={"Authorization": f"Bearer {os.environ['WA_TOKEN']}"},
                    json={"messaging_product": "whatsapp", "to": telefono, "type": "text",
                          "text": {"body": texto[:4000]}})
+    r.raise_for_status()
+
+
+def a_jpg(datos: bytes) -> bytes:
+    """WhatsApp solo admite JPEG o PNG, y en la tienda hay fotos AVIF y WebP."""
+    from PIL import Image, ImageOps
+
+    with Image.open(BytesIO(datos)) as original:
+        imagen = ImageOps.exif_transpose(original).convert("RGBA")
+        imagen.thumbnail((1600, 1600))
+        lienzo = Image.new("RGB", imagen.size, "white")
+        lienzo.paste(imagen, mask=imagen.getchannel("A"))
+        salida = BytesIO()
+        lienzo.save(salida, "JPEG", quality=85)
+        return salida.getvalue()
+
+
+def enviar_foto_whatsapp(telefono: str, url: str, pie: str) -> None:
+    base = f"{GRAPH}/{os.environ['WA_PHONE_NUMBER_ID']}"
+    clave = {"Authorization": f"Bearer {os.environ['WA_TOKEN']}"}
+    if not url.startswith("https://"):
+        raise ValueError("foto sin https")
+    original = httpx.get(url, timeout=20)
+    original.raise_for_status()
+    subida = httpx.post(f"{base}/media", timeout=30, headers=clave, data={"messaging_product": "whatsapp"},
+                        files={"file": ("foto.jpg", a_jpg(original.content), "image/jpeg")})
+    subida.raise_for_status()
+    r = httpx.post(f"{base}/messages", timeout=15, headers=clave,
+                   json={"messaging_product": "whatsapp", "to": telefono, "type": "image",
+                         "image": {"id": subida.json()["id"], "caption": pie[:1024]}})
     r.raise_for_status()
 
 
@@ -94,7 +125,8 @@ class Pausa(BaseModel):
 
 
 def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], None] = enviar_whatsapp,
-              bajar: Callable[[str], tuple[bytes, str]] = bajar_archivo) -> FastAPI:
+              bajar: Callable[[str], tuple[bytes, str]] = bajar_archivo,
+              enviar_foto: Callable[[str, str, str], None] = enviar_foto_whatsapp) -> FastAPI:
     app = FastAPI(title="AnotherShop bot de clientas", docs_url=None, redoc_url=None, openapi_url=None)
     cerrojos: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
@@ -125,6 +157,16 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
             except Exception as error:  # noqa: BLE001
                 log.warning("No se pudo avisar: %s", type(error).__name__)
 
+    def mandar_fotos(telefono: str, fotos: list[dict[str, str]]) -> None:
+        for foto in fotos:
+            try:
+                enviar_foto(telefono, foto["url"], foto["pie"])
+            except Exception as error:  # noqa: BLE001
+                log.error("No se pudo enviar una foto: %s", type(error).__name__)
+                pasar(telefono, "no se pudo enviar una foto")
+                return
+            almacen.salida(telefono, "bot", f"📷 Foto enviada: {foto['pie']}")
+
     def atender(telefono: str, id_: int, tipo: str) -> None:
         with cerrojos[telefono]:
             conversacion = almacen.conversacion(telefono)
@@ -153,6 +195,8 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
                 pasar(telefono, resultado.escalar, resultado.texto)
             elif not mandar(telefono, "bot", resultado.texto):
                 almacen.esperar(telefono, "no se pudo enviar la respuesta")
+            else:
+                mandar_fotos(telefono, resultado.fotos)
 
     async def atender_cuando_termine(telefono: str, id_: int, tipo: str) -> None:
         await asyncio.sleep(ESPERA)

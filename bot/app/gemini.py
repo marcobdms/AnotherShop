@@ -19,7 +19,8 @@ REINTENTABLES = {429, 500, 502, 503, 504}
 
 
 def _pedir(url: str, clave: str, cuerpo: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    r = httpx.post(url, json=cuerpo, headers={"x-goog-api-key": clave}, timeout=20)
+    # Lo normal es 1 s: si tarda mucho, sale antes a cuenta probar con el otro modelo.
+    r = httpx.post(url, json=cuerpo, headers={"x-goog-api-key": clave}, timeout=9)
     return r.status_code, r.json() if r.status_code == 200 else {}
 
 

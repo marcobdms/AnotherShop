@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 MODELO = os.getenv("BOT_MODELO", "claude-haiku-5-5")
 ESFUERZO = os.getenv("BOT_ESFUERZO", "medium")
 MAX_VUELTAS = 6
+MAX_FOTOS = 3  # cada foto es un mensaje aparte (y cuenta en el cupo gratis de Meta)
 
 MENSAJE_ESPERA = "Déjame confirmarlo y en un momento te escriben de la tienda 🙌"
 
@@ -37,6 +38,8 @@ Como responder:
 - Solo ofrece tallas de tallas_con_stock. Si el estado es por_confirmar, pasa la
   conversacion. Si hay varias prendas parecidas, pregunta cual es.
 - Entregas, horarios, apartados y cambios: solo lo que diga la ficha.
+- Si piden fotos, o ver una prenda: busca la prenda y usa enviar_fotos con sus claves (como
+  mucho 3). Las fotos salen solas despues de tu texto; no escribas enlaces ni digas que no puedes.
 
 Usa pasar_a_marco cuando: digan que ya pagaron o manden un comprobante, haya un
 reclamo, pidan descuento o negociar, quieran apartar o confirmar una compra, o la
@@ -78,6 +81,8 @@ HERRAMIENTAS = [
                      "type": "object",
                      "properties": {"clave": TEXTO, "cantidad": {"type": "integer"}},
                      "required": ["clave", "cantidad"], "additionalProperties": False}}}),
+    _herramienta("enviar_fotos", "Envia por WhatsApp la foto de una o varias prendas (claves de buscar_prendas).",
+                 {"claves": {"type": "array", "items": TEXTO}}),
     _herramienta("metodos_de_pago", "Metodos de pago activos con sus datos.", {}),
     _herramienta("tasas_del_dia", "Tasas de cambio de hoy en bolivares.", {}),
     _herramienta("pasar_a_marco", "Deja la conversacion a una persona de la tienda.",
@@ -139,6 +144,7 @@ class Resultado:
     texto: str
     escalar: str = ""  # motivo, si hay que pasarla a una persona
     consultadas: list[str] = field(default_factory=list)  # nombres de prendas del catalogo
+    fotos: list[dict[str, str]] = field(default_factory=list)  # {url, pie}
 
 
 def _pasar(motivo: str, texto: str = MENSAJE_ESPERA, consultadas: list[str] | None = None) -> Resultado:
@@ -159,6 +165,16 @@ class Cerebro:
             cliente = anthropic.Anthropic(timeout=40.0)
         self.cliente = cliente
 
+    def _fotos(self, claves: list[str], elegidas: list[dict[str, str]]) -> dict[str, Any]:
+        sin_foto = []
+        for clave in claves:
+            foto = self.tienda.foto(clave)
+            if not foto:
+                sin_foto.append(clave)
+            elif foto not in elegidas and len(elegidas) < MAX_FOTOS:
+                elegidas.append(foto)
+        return {"se_envian": [f["pie"] for f in elegidas], "sin_foto": sin_foto}
+
     def _ejecutar(self, nombre: str, datos: dict[str, Any]) -> Any:
         if nombre == "buscar_prendas":
             return self.tienda.buscar(datos["texto"], datos.get("talla", ""))
@@ -178,6 +194,7 @@ class Cerebro:
         permitidas: set[float] = set()
         _recoger(self.ficha, permitidas)
         consultadas: list[str] = []
+        fotos: list[dict[str, str]] = []
         corregido = False
         try:
             for _ in range(MAX_VUELTAS):
@@ -201,7 +218,8 @@ class Cerebro:
                                 aviso = MENSAJE_ESPERA
                             return _pasar(bloque.input.get("motivo", ""), aviso, consultadas)
                         try:
-                            dato = self._ejecutar(bloque.name, bloque.input)
+                            dato = (self._fotos(bloque.input["claves"], fotos) if bloque.name == "enviar_fotos"
+                                    else self._ejecutar(bloque.name, bloque.input))
                         except (ValueError, KeyError, TypeError) as error:
                             resultados.append({"type": "tool_result", "tool_use_id": bloque.id,
                                                "content": str(error), "is_error": True})
@@ -221,7 +239,7 @@ class Cerebro:
                     return _pasar("respuesta vacia", consultadas=consultadas)
                 malas = cifras_inventadas(texto, permitidas)
                 if not malas:
-                    return Resultado(texto, "", consultadas)
+                    return Resultado(texto, "", consultadas, fotos)
                 if corregido:
                     return _pasar(f"cifras sin respaldo: {', '.join(malas)}", consultadas=consultadas)
                 corregido = True

@@ -151,6 +151,7 @@ class Tienda:
                     "publicada": bool(p.get("disponible")),
                     "tallas_con_stock": [t for t, n in stock.items() if n > 0],
                     "tallas": list(p.get("tallas") or []),
+                    "foto": next((u for u in [p.get("imagen"), *(p.get("imagenes") or [])] if u), ""),
                 })
             return prendas
 
@@ -170,6 +171,21 @@ class Tienda:
             "tallas_con_stock": p["tallas_con_stock"] if p["publicada"] else [],
             "precio": self.precios(p["precio"]) if p["precio"] > 0 else None,
         }
+
+    def foto(self, clave: str) -> dict[str, str] | None:
+        """Foto de una prenda con su pie ya escrito (las cifras salen de aqui, no del modelo)."""
+        p = next((p for p in self._catalogo() if p["clave"] == clave), None)
+        if not p or not p["foto"]:
+            return None
+        if not p["publicada"]:
+            estado = "agotada"
+        elif p["tallas_con_stock"]:
+            estado = "talla " + ", ".join(p["tallas_con_stock"])
+        else:
+            estado = "talla por confirmar"
+        partes = [p["nombre"] + (f" ({p['color']})" if p["color"] else ""),
+                  f"${p['precio']:g}" if p["precio"] > 0 else "", estado]
+        return {"url": p["foto"], "pie": " · ".join(x for x in partes if x)}
 
     def buscar(self, texto: str, talla: str = "", limite: int = 8) -> dict[str, Any]:
         palabras = [_raiz(w) for w in _norm(texto).split() if len(w) > 1]

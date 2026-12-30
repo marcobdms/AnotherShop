@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.almacen import Almacen
 from app.cerebro import MENSAJE_ESPERA, Cerebro, Resultado, cifras_inventadas
 from app.gemini import ClienteGemini
-from app.main import crear_app
+from app.main import a_jpg, crear_app
 from app.tienda import BINANCE_P2P, Tienda
 
 CATALOGO = {"productos": [
@@ -332,3 +332,42 @@ def test_si_contestas_desde_la_app_el_bot_calla(web, ya_habia_escrito):
     assert enviados == antes
     mensajes = cliente.get("/admin/conversacion?telefono=584140000000", headers=auth(ADMIN)).json()
     assert [m["autor"] for m in mensajes].count("persona") == 1
+
+
+def test_pide_fotos(tienda, monkeypatch):
+    con_foto = {**CATALOGO["productos"][0], "imagen": "https://x/1.avif"}
+    tienda = Tienda("http://tienda", lambda u, c=None: {"productos": [con_foto]} if u.endswith("/catalog") else pedir(u, c))
+    modelo = Modelo(usa("enviar_fotos", {"claves": ["1|Rojo", "no existe"]}), texto("Aqui tienes"))
+    r = Cerebro(tienda, "ficha", modelo).responder(PREGUNTA)
+    assert r.fotos == [{"url": "https://x/1.avif", "pie": "Vestido satinado (Rojo) · $22 · talla M"}]
+
+
+@pytest.mark.parametrize("falla", [False, True])
+def test_manda_las_fotos_despues_del_texto(tmp_path, monkeypatch, falla):
+    for k, v in {"WA_APP_SECRET": "secreto", "WA_PHONE_NUMBER_ID": "99"}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("WA_SOLO_NUMEROS", raising=False)
+    monkeypatch.delenv("WA_AVISAR_A", raising=False)
+    monkeypatch.setattr("app.main.ESPERA", 0)
+    enviados = []
+
+    def foto(telefono, url, pie):
+        if falla:
+            raise OSError("meta")
+        enviados.append(pie)
+
+    cerebro = N(responder=lambda h: Resultado("Aqui tienes", fotos=[{"url": "https://x/1", "pie": "Vestido"}]))
+    llega(TestClient(crear_app(Almacen(str(tmp_path / "b.db")), cerebro, lambda t, x: enviados.append(x), enviar_foto=foto)))
+    assert enviados == ["Aqui tienes", MENSAJE_ESPERA if falla else "Vestido"]
+
+
+@pytest.mark.parametrize("formato", ["AVIF", "WEBP", "PNG"])
+def test_las_fotos_salen_en_jpeg(formato):
+    from io import BytesIO
+
+    from PIL import Image
+
+    original = BytesIO()
+    Image.new("RGBA", (2000, 1000), (10, 20, 30, 0)).save(original, formato)
+    with Image.open(BytesIO(a_jpg(original.getvalue()))) as salida:
+        assert (salida.format, salida.size) == ("JPEG", (1600, 800))

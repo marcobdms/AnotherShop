@@ -5,7 +5,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 \
     BRIDGE_DB=/data/bridge.db BRIDGE_DROP_PRIVS=1
 WORKDIR /srv
 RUN pip install fastapi==0.115.0 uvicorn==0.30.6 "pydantic>=2.7,<3" "sqlalchemy>=2.0,<3.0" "psycopg[binary]>=3.2,<4.0" tzdata \
-     "httpx>=0.27,<1" "anthropic>=2,<3" \
+     "httpx>=0.27,<1" "anthropic>=2,<3" "pillow>=11.3,<13" \
  && mkdir -p /data
 
 # Puente (paquete bridge_app: evita chocar con backend/app) y pasarela.
