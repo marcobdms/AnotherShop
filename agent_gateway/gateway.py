@@ -7,7 +7,7 @@ el prompt):
 
   lectura : prenda, cliente (busqueda tolerante), resumen de cliente, referencia de pago, registro de propuesta
   escritura: crear cliente, registrar venta, registrar abono (todo con la etiqueta puente:<id>)
-  correcciones: stock de una talla, cambio de talla en una venta, prenda visible o agotada (solo drop activo)
+  correcciones: stock de una talla, cambio de talla en una venta, prenda visible o agotada, devolucion (solo drop activo)
   informes : /v1/reportes/* (reportes.py); la clave de SOLO LECTURA del puente llega unicamente ahi
 
 Se conecta con el rol restringido ai_ops (sin DELETE, sin tablas de administracion;
@@ -187,6 +187,15 @@ class Disponibilidad(_Strict):
     disponible: bool
 
 
+class Devolucion(_Strict):
+    proposal_id: str
+    venta_id: str = Field(min_length=36, max_length=36)
+    producto_id: str = Field(min_length=1, max_length=20)
+    talla: str = Field(min_length=1, max_length=12)
+    stock_ya_corregido: bool  # true: la unidad ya se sumo al stock aparte; no se suma otra vez
+    motivo: str = Field(min_length=3, max_length=150)
+
+
 # --------------------------------------------------------------- consultas
 def _find_registro(conn: Any, tag: str) -> dict[str, list[dict[str, Any]]]:
     pat = tag + "%"
@@ -245,6 +254,30 @@ def _poner_stock(conn: Any, variante_id: str, talla: str, stock: int) -> None:
         ),
         {"s": stock, "d": stock > 0, "v": variante_id, "t": talla},
     )
+
+
+def _variante_de_linea(conn: Any, producto_id: str, linea: dict[str, Any]) -> str:
+    """La variante actual de una linea vendida: la suya o, si el catalogo se reimporto, la del mismo color."""
+    filas = _rows(conn.execute(
+        text(
+            "select v.id::text, v.color from public.variantes v join public.inventario i on i.variante_id = v.id "
+            "where v.producto_id = :p and i.talla = :t"
+        ),
+        {"p": producto_id, "t": linea["talla"]},
+    ))
+    misma = [f for f in filas if f["id"] == linea["variante_id"]]
+    color = [f for f in filas if _norm(f["color"]) == _norm(linea["color"])]
+    elegidas = misma or color or filas
+    if len(elegidas) != 1:
+        raise _fail(422, "talla_no_existe", f"no esta claro a que color y talla de {producto_id} devolver la unidad: avisa a Marco")
+    return elegidas[0]["id"]
+
+
+def _devolver_linea(conn: Any, item_id: str, motivo: str, etiqueta: str) -> dict[str, Any]:
+    """ai_ops no puede borrar: la linea la saca una funcion de la base (021_devolucion_agentes.sql)."""
+    return conn.execute(
+        text("select crm.devolver_linea(cast(:i as uuid), :m, :e)"), {"i": item_id, "m": motivo, "e": etiqueta}
+    ).scalar_one()
 
 
 def _search_clients(conn: Any, q: str) -> list[dict[str, Any]]:
@@ -578,6 +611,49 @@ def create_app(token: Optional[str] = None, lector: Optional[LectorPuente] = Non
                 {"d": body.disponible, "p": body.producto_id},
             )
         return {"ya_aplicado": False, "etiqueta": tag, "disponible": body.disponible}
+
+    @app.post("/v1/correcciones/devolucion")
+    def devolucion(body: Devolucion) -> dict[str, Any]:
+        """Saca una prenda devuelta de su compra y baja la deuda. Si era la unica, la compra queda anulada."""
+        tag = _tag(body.proposal_id)
+        with get_engine().begin() as conn:
+            conn.execute(text("select pg_advisory_xact_lock(hashtext(:t))"), {"t": tag})
+            if _rows(conn.execute(text("select id::text from crm.ventas where nota like :p"), {"p": f"%{tag} devolucion%"})):
+                return {"ya_aplicado": True, "etiqueta": tag}
+            venta = _rows(conn.execute(
+                text("select cliente_id::text, estado, drop_nombre, total from crm.ventas where id = cast(:v as uuid) for update"),
+                {"v": body.venta_id},
+            ))
+            if not venta:
+                raise _fail(404, "venta_no_existe", "no existe esa venta_id")
+            if venta[0]["estado"] != "activa" or venta[0]["drop_nombre"] != drop_activo():
+                raise _fail(422, "venta_no_editable", "solo se devuelven prendas de ventas activas del drop activo")
+            _prenda_activa(conn, body.producto_id)
+            lineas = _rows(conn.execute(
+                text(
+                    "select id::text, variante_id::text, talla, color, cantidad, subtotal from crm.venta_items "
+                    "where venta_id = cast(:v as uuid) and producto_id = :p and talla = :t"
+                ),
+                {"v": body.venta_id, "p": body.producto_id, "t": body.talla},
+            ))
+            if len(lineas) != 1 or int(lineas[0]["cantidad"]) != 1:
+                raise _fail(422, "linea_no_clara", "la venta no tiene exactamente una unidad de esa prenda y talla: avisa a Marco")
+            linea = lineas[0]
+            asignado = conn.execute(
+                text("select coalesce(sum(monto), 0) from crm.abono_asignaciones where venta_id = cast(:v as uuid)"),
+                {"v": body.venta_id},
+            ).scalar_one()
+            if float(asignado) > float(venta[0]["total"]) - float(linea["subtotal"]):
+                raise _fail(422, "venta_abonada", "esa compra ya tiene abonos que habria que repartir: que Marco la devuelva desde el panel")
+            stock = None
+            if not body.stock_ya_corregido:
+                variante = _variante_de_linea(conn, body.producto_id, linea)
+                stock = _stock(conn, body.producto_id, variante, body.talla) + 1
+                _poner_stock(conn, variante, body.talla, stock)
+                conn.execute(text("update public.productos set disponible = true where id = :p"), {"p": body.producto_id})
+            hecho = _devolver_linea(conn, linea["id"], body.motivo, tag)
+            balance = _balance(conn, venta[0]["cliente_id"])
+        return {"ya_aplicado": False, "etiqueta": tag, **hecho, "stock": stock, "saldo_cliente": balance}
 
     app.include_router(crear_router(_search_clients))
     return app
