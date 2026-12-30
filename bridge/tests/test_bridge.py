@@ -413,3 +413,13 @@ def test_correction_needs_verification_and_has_hourly_limit(fresh, client):
         assert call(client, MUSE, "proponer_stock", {**STOCK, "idempotency_key": f"limite-{n:04d}"})[0] is False
     is_err, msg = call(client, MUSE, "proponer_stock", {**STOCK, "idempotency_key": "limite-9999"})
     assert is_err and "limite" in msg
+
+
+def test_local_queries_only_when_connected(client, fresh):
+    def names():
+        return {t["name"] for t in rpc(client, MUSE, "tools/list")["result"]["tools"]}
+
+    assert "consultar_stock" not in names()
+    client.app.state.locales["consultar_stock"] = lambda args: {"prendas": [args["texto"]]}
+    assert "consultar_stock" in names() and "chats_en_espera" not in names()
+    assert call(client, MUSE, "consultar_stock", {"texto": "vestido"})[0] is False

@@ -400,3 +400,24 @@ def test_catalogo_caido_no_devuelve_lista_vacia(tmp_path):
 
     app = crear_app(Almacen(str(tmp_path / "b.db")), N(), tienda=Tienda("http://x", caida))
     assert TestClient(app).get("/wa/catalogo.csv").status_code == 503
+
+
+def test_consultas_para_muse(tmp_path):
+    from app.consultas import para_muse
+
+    almacen = Almacen(str(tmp_path / "b.db"))
+    for telefono in ("1", "2", "3"):
+        almacen.entrada(f"w{telefono}", telefono, f"N{telefono}", "texto privado de la clienta")
+    almacen.esperar("1", "quiere pagar")
+    almacen.eco("e2", "2", "ya te atiendo")  # esta la lleva Marco y ya le contesto
+    consultas = para_muse(almacen, Tienda("http://tienda", lambda u, c=None: CATALOGO))
+    espera = consultas["chats_en_espera"]({})
+    assert [(c["nombre"], c["motivo"]) for c in espera["chats"]] == [("N1", "quiere pagar")]
+    assert "texto privado" not in str(espera)
+
+
+def test_muse_consulta_stock(tienda, tmp_path):
+    from app.consultas import para_muse
+
+    r = para_muse(Almacen(str(tmp_path / "b.db")), tienda)["consultar_stock"]({"texto": "vestido"})
+    assert r["prendas"] and {"precio_usd", "tallas_con_stock", "publicada_en_la_web"} <= set(r["prendas"][0])

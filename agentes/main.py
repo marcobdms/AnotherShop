@@ -37,10 +37,24 @@ def cargar_bot():  # type: ignore[no-untyped-def]
         return None
 
 
+def conectar_consultas(bridge, bot):  # type: ignore[no-untyped-def]
+    """Deja que Muse mire el stock y los chats en espera a traves del puente."""
+    if not bot:
+        return
+    try:
+        from bot_app.consultas import para_muse
+
+        bridge.state.locales.update(para_muse(bot.state.almacen, bot.state.tienda))
+    except Exception:  # noqa: BLE001
+        logging.getLogger("agentes").exception("No se conectaron las consultas de Muse")
+
+
 if os.getenv("AGENTES_TESTING") == "1":
     app = None
 else:
     from bridge_app.main import app as _bridge  # noqa: E402  (baja privilegios al importar)
     from gateway import app as _gateway  # noqa: E402
 
-    app = crear(_bridge, _gateway, cargar_bot())
+    _bot = cargar_bot()
+    conectar_consultas(_bridge, _bot)
+    app = crear(_bridge, _gateway, _bot)

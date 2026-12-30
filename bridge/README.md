@@ -17,7 +17,9 @@ Este servicio **no tiene credenciales de la base de datos ni escribe en el CRM**
 
 Las consultas de ventas y deudas no necesitan configuracion: el puente genera su clave de solo lectura en `/data` y la pasarela la reconoce por la huella publicada en `/huella-lectura`. Si cambian los dominios, ajusta `GATEWAY_URL_DEFAULT` (puente) y `BRIDGE_URL_DEFAULT` (pasarela), o usa las variables `GATEWAY_URL` / `BRIDGE_PUBLIC_URL`. Para cortar las consultas de inmediato: `bloquear_entrada`.
 
-Herramientas de consulta: `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`. Solo drop activo, importes en USD, maximo 120 consultas/hora, desactivadas si la entrada esta bloqueada. No devuelven telefonos, emails, notas ni referencias de pago.
+Herramientas de consulta: `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`, `consultar_stock`, `chats_en_espera`. Solo drop activo, importes en USD, maximo 120 consultas/hora, desactivadas si la entrada esta bloqueada. No devuelven telefonos, emails, notas ni referencias de pago.
+
+Dentro de `agentes/` hay dos mas, tambien de solo lectura, que salen del bot de clientas: `consultar_stock` (precio y tallas que quedan) y `chats_en_espera` (quien espera a una persona y por que, sin las conversaciones; el texto viene de clientas y no es de fiar).
 
 Si falta un token Bearer el servicio no arranca. No hay tokens por defecto.
 
@@ -42,7 +44,7 @@ claude mcp add --transport http bridge https://TU-DOMINIO/mcp --header "Authoriz
 
 ## Conectar Muse
 
-Conector MCP personalizado: URL `https://TU-DOMINIO/mcp`, autenticacion por clave de API enviada como `Authorization: Bearer <clave>` (token de Muse). Transporte: Streamable HTTP, puerto 443, sin redirecciones. Lista blanca recomendada: `verificar_conexion`, `proponer_venta`, `proponer_abono`, `proponer_stock`, `proponer_cambio_talla`, `proponer_disponibilidad`, `proponer_devolucion`, `mis_propuestas`, `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`.
+Conector MCP personalizado: URL `https://TU-DOMINIO/mcp`, autenticacion por clave de API enviada como `Authorization: Bearer <clave>` (token de Muse). Transporte: Streamable HTTP, puerto 443, sin redirecciones. Lista blanca recomendada: `verificar_conexion`, `proponer_venta`, `proponer_abono`, `proponer_stock`, `proponer_cambio_talla`, `proponer_disponibilidad`, `proponer_devolucion`, `mis_propuestas`, `resumen_ventas`, `deudores`, `estado_cliente`, `movimientos_recientes`, `consultar_stock`, `chats_en_espera`.
 
 ## Seguridad
 

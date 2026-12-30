@@ -257,6 +257,8 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
             tareas.add_task(atender_cuando_termine, telefono, id_, tipo)
         return {"ok": True}
 
+    app.state.almacen, app.state.tienda = almacen, tienda  # para las consultas de Muse
+
     # ------------------------------------------------------- catalogo para Meta
     fotos_hechas: dict[str, bytes] = {}
 
