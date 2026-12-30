@@ -48,6 +48,12 @@ porque no esta en el repositorio). Si el bot no arranca, el puente y la pasarela
 Si la clienta pide fotos, manda hasta 3 con nombre, precio y talla en el pie (la primera foto de cada
 prenda). Se convierten a JPEG al enviarlas porque WhatsApp no admite AVIF ni WebP.
 
+## Catalogo para Meta
+
+`https://<dominio>/wa/catalogo.csv` es la lista que lee Commerce Manager (origen de datos programado):
+las prendas a la venta con stock, precio en USD y foto JPEG cuadrada (`/wa/foto/<id>.jpg`). Es
+publica, como la web. `TIENDA_WEB_URL` cambia el enlace a la tienda (por defecto el de Vercel).
+
 ## Contestar desde el movil
 
 `https://<dominio>/panel`: pide una vez la clave `BOT_ADMIN_TOKEN` y muestra los chats, las fotos y

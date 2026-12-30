@@ -151,11 +151,15 @@ class Tienda:
                     "publicada": bool(p.get("disponible")),
                     "tallas_con_stock": [t for t, n in stock.items() if n > 0],
                     "tallas": list(p.get("tallas") or []),
+                    "descripcion": (p.get("descripcion") or "").strip().rstrip("."),
                     "foto": next((u for u in [p.get("imagen"), *(p.get("imagenes") or [])] if u), ""),
                 })
             return prendas
 
         return self._leer("catalogo", 60, cargar)
+
+    def prendas(self) -> list[dict[str, Any]]:
+        return self._catalogo()
 
     def _ficha(self, p: dict[str, Any]) -> dict[str, Any]:
         if not p["publicada"]:

@@ -20,9 +20,10 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
+from . import catalogo_meta
 from .almacen import Almacen
 from .cerebro import MENSAJE_ESPERA, Cerebro
-from .tienda import Tienda
+from .tienda import Tienda, TiendaError
 
 log = logging.getLogger("bot")
 GRAPH = "https://graph.facebook.com/v23.0"
@@ -52,7 +53,7 @@ def enviar_whatsapp(telefono: str, texto: str) -> None:
     r.raise_for_status()
 
 
-def a_jpg(datos: bytes) -> bytes:
+def a_jpg(datos: bytes, cuadrado: int = 0) -> bytes:
     """WhatsApp solo admite JPEG o PNG, y en la tienda hay fotos AVIF y WebP."""
     from PIL import Image, ImageOps
 
@@ -61,6 +62,8 @@ def a_jpg(datos: bytes) -> bytes:
         imagen.thumbnail((1600, 1600))
         lienzo = Image.new("RGB", imagen.size, "white")
         lienzo.paste(imagen, mask=imagen.getchannel("A"))
+        if cuadrado:  # el catalogo de Meta quiere 500 px como minimo y recorta lo que no sea cuadrado
+            lienzo = ImageOps.pad(lienzo, (cuadrado, cuadrado), color="white")
         salida = BytesIO()
         lienzo.save(salida, "JPEG", quality=85)
         return salida.getvalue()
@@ -69,17 +72,22 @@ def a_jpg(datos: bytes) -> bytes:
 def enviar_foto_whatsapp(telefono: str, url: str, pie: str) -> None:
     base = f"{GRAPH}/{os.environ['WA_PHONE_NUMBER_ID']}"
     clave = {"Authorization": f"Bearer {os.environ['WA_TOKEN']}"}
-    if not url.startswith("https://"):
-        raise ValueError("foto sin https")
-    original = httpx.get(url, timeout=20)
-    original.raise_for_status()
+    original = descargar_foto(url)
     subida = httpx.post(f"{base}/media", timeout=30, headers=clave, data={"messaging_product": "whatsapp"},
-                        files={"file": ("foto.jpg", a_jpg(original.content), "image/jpeg")})
+                        files={"file": ("foto.jpg", a_jpg(original), "image/jpeg")})
     subida.raise_for_status()
     r = httpx.post(f"{base}/messages", timeout=15, headers=clave,
                    json={"messaging_product": "whatsapp", "to": telefono, "type": "image",
                          "image": {"id": subida.json()["id"], "caption": pie[:1024]}})
     r.raise_for_status()
+
+
+def descargar_foto(url: str) -> bytes:
+    if not url.startswith("https://"):
+        raise ValueError("foto sin https")
+    r = httpx.get(url, timeout=20)
+    r.raise_for_status()
+    return r.content
 
 
 def bajar_archivo(media_id: str) -> tuple[bytes, str]:
@@ -126,7 +134,8 @@ class Pausa(BaseModel):
 
 def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], None] = enviar_whatsapp,
               bajar: Callable[[str], tuple[bytes, str]] = bajar_archivo,
-              enviar_foto: Callable[[str, str, str], None] = enviar_foto_whatsapp) -> FastAPI:
+              enviar_foto: Callable[[str, str, str], None] = enviar_foto_whatsapp,
+              tienda: Tienda | None = None, descargar: Callable[[str], bytes] = descargar_foto) -> FastAPI:
     app = FastAPI(title="AnotherShop bot de clientas", docs_url=None, redoc_url=None, openapi_url=None)
     cerrojos: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
@@ -248,6 +257,41 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
             tareas.add_task(atender_cuando_termine, telefono, id_, tipo)
         return {"ok": True}
 
+    # ------------------------------------------------------- catalogo para Meta
+    fotos_hechas: dict[str, bytes] = {}
+
+    def articulos() -> dict[str, dict[str, Any]]:
+        try:
+            lista = catalogo_meta.en_venta(tienda.prendas()) if tienda else {}
+        except TiendaError:
+            lista = {}
+        if not lista:  # una lista vacia haria que Meta borrase el catalogo
+            raise HTTPException(503, "catalogo no disponible")
+        return lista
+
+    @app.get("/wa/catalogo.csv")
+    def catalogo(request: Request) -> Response:
+        base = f"https://{request.headers.get('host', '')}"  # detras del proxy la app solo ve http
+        web = os.getenv("TIENDA_WEB_URL", "https://another-shop.vercel.app").rstrip("/")
+        return Response(catalogo_meta.csv_de(articulos(), base, web), media_type="text/csv; charset=utf-8")
+
+    @app.get("/wa/foto/{nombre}.jpg")
+    def foto_catalogo(nombre: str) -> Response:
+        prenda = articulos().get(nombre)
+        if not prenda:
+            raise HTTPException(404, "no existe")
+        url = prenda["foto"]
+        if url not in fotos_hechas:
+            try:
+                jpg = a_jpg(descargar(url), 1080)
+            except Exception as error:  # noqa: BLE001
+                log.warning("No se pudo preparar una foto: %s", type(error).__name__)
+                raise HTTPException(502, "foto no disponible")
+            if len(fotos_hechas) >= 200:
+                fotos_hechas.clear()
+            fotos_hechas[url] = jpg
+        return Response(fotos_hechas[url], media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
     # ------------------------------------------------------------ administracion
     @app.get("/panel")
     def panel() -> FileResponse:
@@ -326,4 +370,5 @@ def leer_ficha() -> str:
 def desde_entorno() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     almacen = Almacen(os.getenv("BOT_DB", "/data/bot.db"))
-    return crear_app(almacen, Cerebro(Tienda(), leer_ficha()))
+    tienda = Tienda()
+    return crear_app(almacen, Cerebro(tienda, leer_ficha()), tienda=tienda)

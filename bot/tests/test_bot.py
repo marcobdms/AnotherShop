@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import hmac
 import json
@@ -371,3 +372,31 @@ def test_las_fotos_salen_en_jpeg(formato):
     Image.new("RGBA", (2000, 1000), (10, 20, 30, 0)).save(original, formato)
     with Image.open(BytesIO(a_jpg(original.getvalue()))) as salida:
         assert (salida.format, salida.size) == ("JPEG", (1600, 800))
+
+
+def test_catalogo_para_meta(tmp_path, monkeypatch):
+    from io import BytesIO
+
+    from PIL import Image
+
+    con_foto = [{**p, "imagen": "https://x/f.webp"} for p in CATALOGO["productos"]]
+    tienda = Tienda("http://tienda", lambda u, c=None: {"productos": con_foto})
+    original = BytesIO()
+    Image.new("RGB", (300, 400), "red").save(original, "WEBP")
+    cliente = TestClient(crear_app(Almacen(str(tmp_path / "b.db")), N(), tienda=tienda,
+                                   descargar=lambda u: original.getvalue()))
+    filas = list(csv.DictReader(cliente.get("/wa/catalogo.csv").text.splitlines()))
+    # solo lo que se puede comprar: el top no esta publicado y la falda no tiene stock
+    assert [(f["id"], f["price"], f["availability"], f["size"]) for f in filas] == [("1-rojo", "22.00 USD", "in stock", "M")]
+    r = cliente.get(filas[0]["image_link"])
+    with Image.open(BytesIO(r.content)) as foto:
+        assert (foto.format, foto.size) == ("JPEG", (1080, 1080))
+    assert cliente.get("/wa/foto/nada.jpg").status_code == 404
+
+
+def test_catalogo_caido_no_devuelve_lista_vacia(tmp_path):
+    def caida(url, cuerpo=None):
+        raise OSError("caida")
+
+    app = crear_app(Almacen(str(tmp_path / "b.db")), N(), tienda=Tienda("http://x", caida))
+    assert TestClient(app).get("/wa/catalogo.csv").status_code == 503
