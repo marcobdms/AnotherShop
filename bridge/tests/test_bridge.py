@@ -104,7 +104,7 @@ def test_tools_list_depends_on_role(client):
     claude = {t["name"] for t in rpc(client, CLAUDE, "tools/list")["result"]["tools"]}
     assert muse == {
         "verificar_conexion", "proponer_venta", "proponer_abono", "mis_propuestas",
-        "proponer_stock", "proponer_cambio_talla", "proponer_disponibilidad",
+        "proponer_stock", "proponer_cambio_talla", "proponer_disponibilidad", "proponer_devolucion",
     }
     assert claude == {
         "verificar_conexion", "estado_seguridad", "bloquear_entrada",

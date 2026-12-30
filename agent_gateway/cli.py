@@ -14,6 +14,7 @@ Variables de entorno: GATEWAY_URL (https://...) y GATEWAY_TOKEN.
   python agent_gateway/cli.py stock  <archivo.json | ->     # POST /v1/correcciones/stock
   python agent_gateway/cli.py talla  <archivo.json | ->     # POST /v1/correcciones/talla
   python agent_gateway/cli.py disponibilidad <archivo.json | ->  # POST /v1/correcciones/disponibilidad
+  python agent_gateway/cli.py devolucion <archivo.json | ->  # POST /v1/correcciones/devolucion
 """
 import json
 import os
@@ -73,7 +74,7 @@ def main(argv: list[str]) -> None:
         request("POST", "/v1/ventas", load(rest[0]))
     elif cmd == "abono" and len(rest) == 1:
         request("POST", "/v1/abonos", load(rest[0]))
-    elif cmd in ("stock", "talla", "disponibilidad") and len(rest) == 1:
+    elif cmd in ("stock", "talla", "disponibilidad", "devolucion") and len(rest) == 1:
         request("POST", f"/v1/correcciones/{cmd}", load(rest[0]))
     else:
         sys.exit(__doc__)

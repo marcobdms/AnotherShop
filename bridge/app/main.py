@@ -76,6 +76,7 @@ TOOLS_BY_ROLE = {
         "proponer_stock",
         "proponer_cambio_talla",
         "proponer_disponibilidad",
+        "proponer_devolucion",
         "mis_propuestas",
         "resumen_ventas",
         "deudores",
@@ -173,6 +174,15 @@ class DisponibilidadIn(_Strict):
     motivo: str = Field(min_length=3, max_length=200)
 
 
+class DevolucionIn(_Strict):
+    idempotency_key: str = Field(min_length=8, max_length=80)
+    cliente: str = Field(min_length=1, max_length=80)
+    id_prenda: str = Field(min_length=1, max_length=20)
+    talla: str = Field(min_length=1, max_length=12)
+    stock_ya_corregido: bool
+    motivo: str = Field(min_length=3, max_length=150)
+
+
 class EstadoIn(_Strict):
     estado: Optional[Literal["pendiente", "procesada", "rechazada"]] = None
     limite: int = Field(default=50, ge=1, le=200)
@@ -233,6 +243,7 @@ CORRECTION_TOOLS = {
     "proponer_stock": "stock",
     "proponer_cambio_talla": "cambio_talla",
     "proponer_disponibilidad": "disponibilidad",
+    "proponer_devolucion": "devolucion",
 }
 CORRECTIONS_PER_HOUR = 15
 
@@ -289,6 +300,15 @@ TOOL_DEFS: dict[str, dict[str, Any]] = {
             "tienda. Solo si Marco lo pide expresamente."
         ),
         "model": DisponibilidadIn,
+    },
+    "proponer_devolucion": {
+        "description": (
+            "PROPUESTA para registrar que un cliente devolvio UNA prenda: sale de su compra y baja su deuda. "
+            "Por defecto tambien suma la unidad al stock y la vuelve a mostrar, asi que NO envies ademas "
+            "proponer_stock. stock_ya_corregido=true solo si esa unidad ya se sumo antes. Solo si Marco lo pide "
+            "o lo confirma."
+        ),
+        "model": DevolucionIn,
     },
     "mis_propuestas": {
         "description": "Lista tus propias propuestas y su estado (pendiente, procesada, rechazada).",

@@ -142,7 +142,7 @@ Z = 1040
 rect(40, Z - 10, 1990, 292, "#fbf7ff", MORADO, 1.4, 10)
 t(60, Z + 20, "Ventas que llegan por WhatsApp (automático)", 19, MORADO, 700)
 box(60, Z + 40, 260, 220, "Marco en WhatsApp", ["Revisa la venta o el pago y se lo reenvía a Muse. Lo que manda ya está aprobado."])
-box(430, Z + 40, 290, 220, "Muse", ["IA de Meta. Propone ventas, abonos y correcciones de stock o talla. Envía y termina.", "No ve la base de datos."], MORADO, "WhatsApp")
+box(430, Z + 40, 290, 220, "Muse", ["IA de Meta. Propone ventas, abonos y correcciones de stock, talla o devoluciones. Envía y termina.", "No ve la base de datos."], MORADO, "WhatsApp")
 box(830, Z + 40, 320, 220, "Puente", ["Buzón de propuestas. Tiene su propia base pequeña (SQLite).", "También contesta a Muse cuánto se vendió y quién debe."], AZUL, "Coolify, app Agentes. Carpeta: bridge/")
 box(1260, Z + 40, 310, 220, "Rutina de Claude", ["Se despierta sola, lee cada propuesta, busca la prenda y la clienta y decide: registrar o dejar pendiente."], MORADO, "claude.ai (nube)")
 box(1680, Z + 40, 330, 220, "Pasarela", ["Única puerta de la IA al CRM. Frena precios raros, ventas repetidas y referencias ya usadas. No puede borrar."], AZUL, "Coolify, app Agentes. agent_gateway/")
