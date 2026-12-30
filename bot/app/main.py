@@ -24,6 +24,7 @@ from app.tienda import Tienda
 log = logging.getLogger("bot")
 GRAPH = "https://graph.facebook.com/v23.0"
 VENTANA = 24 * 3600
+LIBERAR = float(os.getenv("BOT_LIBERAR_HORAS", "12")) * 3600  # si nadie la libera, el bot vuelve a atender
 
 
 def enviar_whatsapp(telefono: str, texto: str) -> None:
@@ -81,7 +82,7 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
         dueno = os.getenv("WA_AVISAR_A", "")
         if dueno:  # Meta solo lo entrega si ese numero escribio al de la tienda en las ultimas 24 h
             try:
-                enviar(dueno, f"Clienta esperando (+{telefono}): {motivo}"[:500])
+                enviar(dueno, f"Clienta esperando: {motivo[:300]}\nEscribele: https://wa.me/{telefono}")
             except Exception as error:  # noqa: BLE001
                 log.warning("No se pudo avisar: %s", type(error).__name__)
 
@@ -89,8 +90,12 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
         with cerrojos[telefono]:
             conversacion = almacen.conversacion(telefono)
             # Si ya la lleva una persona, o esta en pausa, el bot no habla.
-            if almacen.pausado() or not conversacion or conversacion["esperando"]:
+            if almacen.pausado() or not conversacion:
                 return
+            if conversacion["esperando"]:
+                if almacen.segundos_desde_salida(telefono) < LIBERAR:
+                    return
+                almacen.liberar(telefono)
             # Varios mensajes seguidos se contestan una sola vez, con el ultimo.
             if almacen.hay_mas_nuevo(telefono, id_):
                 return

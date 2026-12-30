@@ -72,6 +72,11 @@ class Almacen:
     def esperar(self, telefono: str, motivo: str) -> None:
         self._filas("update conversaciones set esperando=1, motivo=? where telefono=?", motivo[:300], telefono)
 
+    def segundos_desde_salida(self, telefono: str) -> float:
+        """Tiempo desde lo ultimo que se le contesto (bot o persona)."""
+        fila = self._filas("select max(creado) t from mensajes where telefono=? and autor<>'clienta'", telefono)[0]
+        return time.time() - (fila["t"] or time.time())
+
     def liberar(self, telefono: str) -> None:
         self._filas("update conversaciones set esperando=0, motivo='' where telefono=?", telefono)
 

@@ -32,10 +32,11 @@ volumen en `/data` (registro de conversaciones y `ficha.md`), dominio con HTTPS.
 | `WA_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_APP_SECRET` | App de Meta. Sin el secreto se rechaza todo |
 | `WA_VERIFY_TOKEN` | Palabra que se repite al registrar el webhook (`https://<dominio>/wa/webhook`) |
 | `WA_SOLO_NUMEROS` | Para pruebas: numeros permitidos, separados por comas |
-| `WA_AVISAR_A` | Opcional: numero al que avisar (Meta exige que haya escrito al de la tienda en 24 h) |
+| `WA_AVISAR_A` | Opcional: numero al que avisar, con un enlace para escribir a la clienta desde el movil (Meta exige que haya escrito al de la tienda en 24 h) |
 | `BOT_ADMIN_TOKEN` | 24 caracteres o mas. Rutas `/admin/*` |
 | `BOT_REPORT_TOKEN` | Opcional, 24 o mas. Solo `/admin/resumen` |
 | `TASA_USDT_BS` | Opcional: fija la tasa USDT a mano |
+| `BOT_LIBERAR_HORAS` | Por defecto 12: horas sin respuesta tras las que el bot vuelve a atender una conversacion pasada a una persona |
 | `BOT_MODELO`, `BOT_ESFUERZO` | Por defecto `claude-haiku-5-5` y `medium` |
 
 ## Administracion (con `Authorization: Bearer <BOT_ADMIN_TOKEN>`)

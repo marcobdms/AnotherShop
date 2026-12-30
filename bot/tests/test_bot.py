@@ -58,6 +58,13 @@ def test_buscar_distingue_stock(tienda):
     assert "coste" not in json.dumps(tienda.buscar("vestido"))
 
 
+def test_buscar_por_marca_escrita_entera():
+    prenda = {**CATALOGO["productos"][0], "marca": "A&F"}
+    tienda = Tienda("http://tienda", lambda u, c=None: {"productos": [prenda]} if u.endswith("/catalog") else pedir(u, c))
+    assert tienda.buscar("abercrombie")["total_encontradas"] == 1
+    assert tienda.buscar("hollister")["total_encontradas"] == 0
+
+
 def test_cotizar_suma(tienda):
     total = tienda.cotizar([{"clave": "1|Rojo", "cantidad": 2}])["total"]
     assert total["usd"] == 44 and total["bs_tasa_tienda"] == 35200
@@ -173,6 +180,17 @@ def test_archivo_pasa_a_persona_y_el_bot_calla(web):
     cliente.post("/admin/liberar", headers=auth(ADMIN), json={"telefono": "584140000000"})
     llega(cliente, "w3")
     assert enviados[-1][1] == "Hola!"
+
+
+def test_si_nadie_la_libera_el_bot_vuelve(web, monkeypatch):
+    cliente, enviados, _ = web
+    llega(cliente, "w1", "image")
+    llega(cliente, "w2")
+    assert len(enviados) == 1
+    monkeypatch.setattr("app.main.LIBERAR", 0)
+    llega(cliente, "w3")
+    assert enviados[-1][1] == "Hola!"
+    assert cliente.get("/admin/pendientes", headers=auth(ADMIN)).json() == []
 
 
 def test_pausa(web):

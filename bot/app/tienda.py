@@ -23,6 +23,10 @@ log = logging.getLogger(__name__)
 BINANCE_P2P = "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search"
 
 
+# El catalogo guarda las marcas abreviadas; las clientas las escriben enteras.
+MARCAS = {"A&F": "abercrombie fitch", "HCO": "hollister", "MNG": "mango", "P&B": "pull bear", "LFTS": "lefties"}
+
+
 class TiendaError(RuntimeError):
     """No se pudo leer un dato de la tienda. El bot debe pasar la conversacion."""
 
@@ -174,7 +178,7 @@ class Tienda:
         for p in self._catalogo():
             if talla and talla not in [t.upper() for t in p["tallas_con_stock"]]:
                 continue
-            campos = _norm(" ".join(p[k] for k in ("nombre", "color", "marca", "categoria", "genero", "ref")))
+            campos = _norm(" ".join(p[k] for k in ("nombre", "color", "marca", "categoria", "genero", "ref")) + " " + MARCAS.get(p["marca"], ""))
             aciertos = sum(w in campos for w in palabras)
             if palabras and not aciertos:
                 continue

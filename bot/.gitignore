@@ -1,0 +1,4 @@
+# Repo publico: la ficha y las conversaciones no se suben
+ficha.md
+*.db
+*.db-*
