@@ -49,6 +49,13 @@ porque no esta en el repositorio). Si el bot no arranca, el puente y la pasarela
 comprobantes que mandan las clientas, responder a mano, devolver un chat al bot y pausarlo. En el movil
 se puede "Anadir a pantalla de inicio". No avisa con notificaciones; los archivos caducan a los 7 dias.
 
+## Numero compartido con la app de WhatsApp Business
+
+El numero de la tienda sigue en la app del movil (coexistencia). En Meta, en el webhook, hay que
+suscribir `messages` **y** `smb_message_echoes`: con el segundo el bot se entera de lo que se contesta
+desde la app y calla en ese chat (`BOT_LIBERAR_HORAS`). Los mensajes automaticos de bienvenida o
+ausencia de la app conviene desactivarlos. No hace falta llamar a `/register`.
+
 ## Administracion (con `Authorization: Bearer <BOT_ADMIN_TOKEN>`)
 
 - `GET /admin/conversaciones`: todos los chats y si el bot esta en pausa.

@@ -64,6 +64,15 @@ def bajar_archivo(media_id: str) -> tuple[bytes, str]:
     return archivo.content, str(datos.get("mime_type", ""))
 
 
+def contenido(mensaje: dict[str, Any]) -> tuple[str, str]:
+    """Texto que se guarda de un mensaje y, si trae archivo, su identificador."""
+    tipo = str(mensaje.get("type", ""))
+    if tipo == "text":
+        return mensaje.get("text", {}).get("body", "")[:2000], ""
+    adjunto = (mensaje.get(tipo) if tipo in CON_ARCHIVO else None) or {}
+    return f"[{tipo}] {adjunto.get('caption', '')}".strip()[:2000], str(adjunto.get("id", ""))
+
+
 def firma_valida(cuerpo: bytes, firma: str, secreto: str) -> bool:
     if not secreto:
         return False
@@ -177,20 +186,18 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
                 if valor.get("metadata", {}).get("phone_number_id") != os.getenv("WA_PHONE_NUMBER_ID"):
                     continue
                 nombres = {c.get("wa_id"): c.get("profile", {}).get("name", "") for c in valor.get("contacts", [])}
+                # Coexistencia: lo que se envia desde la app de WhatsApp Business (campo smb_message_echoes).
+                for eco in valor.get("message_echoes", []):
+                    telefono, tipo = str(eco.get("to", "")), str(eco.get("type", ""))
+                    if not telefono or tipo in ("reaction", "edit", "revoke") or (permitidos and telefono not in permitidos):
+                        continue
+                    almacen.eco(str(eco.get("id")), telefono, *contenido(eco))
                 for m in valor.get("messages", []):
                     telefono, tipo = str(m.get("from", "")), str(m.get("type", ""))
                     if not telefono or tipo == "reaction" or (permitidos and telefono not in permitidos):
                         continue
-                    media_id = ""
-                    if tipo == "text":
-                        texto = m.get("text", {}).get("body", "")
-                    else:
-                        adjunto = m.get(tipo) if tipo in CON_ARCHIVO else None
-                        adjunto = adjunto or {}
-                        media_id = str(adjunto.get("id", ""))
-                        texto = f"[{tipo}] {adjunto.get('caption', '')}".strip()
-                    id_ = almacen.entrada(str(m.get("id")), telefono, nombres.get(telefono, ""), texto[:2000],
-                                          media_id)
+                    texto, media_id = contenido(m)
+                    id_ = almacen.entrada(str(m.get("id")), telefono, nombres.get(telefono, ""), texto, media_id)
                     if id_:
                         nuevos[telefono] = (id_, tipo)
         for telefono, (id_, tipo) in nuevos.items():

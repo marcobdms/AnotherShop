@@ -53,6 +53,20 @@ class Almacen:
                 (telefono, nombre, ahora))
             return cur.lastrowid
 
+    def eco(self, wamid: str, telefono: str, texto: str, media_id: str = "") -> None:
+        """Lo que se contesta desde la app de WhatsApp Business: esa conversacion la lleva una persona."""
+        ahora = time.time()
+        with self.lock, self.db:
+            cur = self.db.execute(
+                "insert or ignore into mensajes (wamid, telefono, autor, texto, creado, media_id) "
+                "values (?,?,'persona',?,?,?)", (wamid, telefono, texto, ahora, media_id))
+            if not cur.rowcount:
+                return
+            self.db.execute(
+                "insert into conversaciones (telefono, esperando, motivo, ultimo) values (?,1,?,?) "
+                "on conflict(telefono) do update set esperando=1, motivo=excluded.motivo, ultimo=excluded.ultimo",
+                (telefono, "la atiendes desde el movil", ahora))
+
     def salida(self, telefono: str, autor: str, texto: str) -> None:
         self._filas("insert into mensajes (telefono, autor, texto, creado) values (?,?,?,?)",
                     telefono, autor, texto, time.time())

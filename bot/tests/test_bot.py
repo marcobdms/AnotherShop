@@ -309,3 +309,26 @@ def test_si_llega_otro_mientras_redacta_no_manda_la_respuesta_vieja(tmp_path, mo
     cliente = TestClient(crear_app(almacen, N(responder=responder), lambda t, x: enviados.append(x)))
     llega(cliente)
     assert enviados == []
+
+
+def eco(cliente, wamid="e1", texto_="soy yo, desde el movil"):
+    cuerpo = json.dumps({"entry": [{"changes": [{"field": "smb_message_echoes", "value": {
+        "metadata": {"phone_number_id": "99"},
+        "message_echoes": [{"id": wamid, "from": "580000000000", "to": "584140000000", "type": "text",
+                            "text": {"body": texto_}}]}}]}]}).encode()
+    firma = "sha256=" + hmac.new(b"secreto", cuerpo, hashlib.sha256).hexdigest()
+    return cliente.post("/wa/webhook", content=cuerpo, headers={"x-hub-signature-256": firma})
+
+
+@pytest.mark.parametrize("ya_habia_escrito", [True, False])
+def test_si_contestas_desde_la_app_el_bot_calla(web, ya_habia_escrito):
+    cliente, enviados, _ = web
+    if ya_habia_escrito:
+        llega(cliente, "w1")
+    antes = list(enviados)
+    assert eco(cliente).status_code == 200
+    eco(cliente)  # Meta repite
+    llega(cliente, "w2")
+    assert enviados == antes
+    mensajes = cliente.get("/admin/conversacion?telefono=584140000000", headers=auth(ADMIN)).json()
+    assert [m["autor"] for m in mensajes].count("persona") == 1
