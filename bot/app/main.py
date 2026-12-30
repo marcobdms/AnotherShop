@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 import httpx
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from app.almacen import Almacen
@@ -25,6 +25,18 @@ log = logging.getLogger("bot")
 GRAPH = "https://graph.facebook.com/v23.0"
 VENTANA = 24 * 3600
 LIBERAR = float(os.getenv("BOT_LIBERAR_HORAS", "12")) * 3600  # si nadie la libera, el bot vuelve a atender
+CON_ARCHIVO = {"image", "document", "audio", "video", "sticker"}
+# Lo manda una desconocida: solo se entregan tipos que el navegador no ejecuta.
+TIPOS_SEGUROS = {"image/jpeg", "image/png", "image/webp", "application/pdf", "audio/ogg", "audio/mpeg",
+                 "audio/mp4", "audio/aac", "audio/amr", "video/mp4", "video/3gpp"}
+MAX_ARCHIVO = 20 * 1024 * 1024
+PANEL = Path(__file__).with_name("panel.html")
+CABECERAS_PANEL = {
+    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                               "connect-src 'self'; img-src blob:; media-src blob:; base-uri 'none'; "
+                               "form-action 'none'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+}
 
 
 def enviar_whatsapp(telefono: str, texto: str) -> None:
@@ -33,6 +45,19 @@ def enviar_whatsapp(telefono: str, texto: str) -> None:
                    json={"messaging_product": "whatsapp", "to": telefono, "type": "text",
                          "text": {"body": texto[:4000]}})
     r.raise_for_status()
+
+
+def bajar_archivo(media_id: str) -> tuple[bytes, str]:
+    """Meta da primero una direccion que caduca en 5 minutos; el archivo se pide con la misma clave."""
+    clave = {"Authorization": f"Bearer {os.environ['WA_TOKEN']}"}
+    r = httpx.get(f"{GRAPH}/{media_id}", timeout=15, headers=clave)
+    r.raise_for_status()
+    datos = r.json()
+    if not str(datos.get("url", "")).startswith("https://") or int(datos.get("file_size", 0)) > MAX_ARCHIVO:
+        raise ValueError("archivo no descargable")
+    archivo = httpx.get(datos["url"], timeout=30, headers=clave)
+    archivo.raise_for_status()
+    return archivo.content, str(datos.get("mime_type", ""))
 
 
 def firma_valida(cuerpo: bytes, firma: str, secreto: str) -> bool:
@@ -55,7 +80,8 @@ class Pausa(BaseModel):
     activa: bool
 
 
-def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], None] = enviar_whatsapp) -> FastAPI:
+def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], None] = enviar_whatsapp,
+              bajar: Callable[[str], tuple[bytes, str]] = bajar_archivo) -> FastAPI:
     app = FastAPI(title="AnotherShop bot de clientas", docs_url=None, redoc_url=None, openapi_url=None)
     cerrojos: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
@@ -104,6 +130,9 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
                 return
             resultado = cerebro.responder(almacen.historial(telefono))
             almacen.consultada(resultado.consultadas)
+            # Mientras se redactaba pudo entrar una persona o pausarse el bot.
+            if almacen.pausado() or almacen.conversacion(telefono)["esperando"]:
+                return
             if resultado.escalar:
                 pasar(telefono, resultado.escalar, resultado.texto)
             elif not mandar(telefono, "bot", resultado.texto):
@@ -138,13 +167,46 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
                     telefono, tipo = str(m.get("from", "")), str(m.get("type", ""))
                     if not telefono or tipo == "reaction" or (permitidos and telefono not in permitidos):
                         continue
-                    texto = m.get("text", {}).get("body", "") if tipo == "text" else f"[{tipo}]"
-                    id_ = almacen.entrada(str(m.get("id")), telefono, nombres.get(telefono, ""), texto[:2000])
+                    media_id = ""
+                    if tipo == "text":
+                        texto = m.get("text", {}).get("body", "")
+                    else:
+                        adjunto = m.get(tipo) if tipo in CON_ARCHIVO else None
+                        adjunto = adjunto or {}
+                        media_id = str(adjunto.get("id", ""))
+                        texto = f"[{tipo}] {adjunto.get('caption', '')}".strip()
+                    id_ = almacen.entrada(str(m.get("id")), telefono, nombres.get(telefono, ""), texto[:2000],
+                                          media_id)
                     if id_:
                         tareas.add_task(atender, telefono, id_, tipo)
         return {"ok": True}
 
     # ------------------------------------------------------------ administracion
+    @app.get("/panel")
+    def panel() -> FileResponse:
+        """La pagina para contestar desde el movil. No lleva datos: los pide con la clave."""
+        return FileResponse(PANEL, media_type="text/html", headers=CABECERAS_PANEL)
+
+    @app.get("/admin/conversaciones")
+    def conversaciones(authorization: str = Header("")) -> dict[str, Any]:
+        exigir(authorization, "BOT_ADMIN_TOKEN")
+        return {"en_pausa": almacen.pausado(), "conversaciones": almacen.conversaciones()}
+
+    @app.get("/admin/archivo")
+    def archivo(id: str, authorization: str = Header("")) -> Response:
+        exigir(authorization, "BOT_ADMIN_TOKEN")
+        if not id.isdigit() or not almacen.tiene_archivo(id):
+            raise HTTPException(404, "no existe")
+        try:
+            contenido, tipo = bajar(id)
+        except Exception as error:  # noqa: BLE001
+            log.warning("No se pudo bajar un archivo: %s", type(error).__name__)
+            raise HTTPException(502, "WhatsApp no entrego el archivo (caducan a los 7 dias)")
+        tipo = tipo.split(";")[0].strip().lower()
+        return Response(contenido, media_type=tipo if tipo in TIPOS_SEGUROS else "application/octet-stream",
+                        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
+                                 "Content-Disposition": "attachment"})
+
     @app.get("/admin/resumen")
     def resumen(horas: int = Query(24, ge=1, le=720), authorization: str = Header("")) -> dict[str, Any]:
         exigir(authorization, "BOT_ADMIN_TOKEN", "BOT_REPORT_TOKEN")
@@ -168,6 +230,7 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
             raise HTTPException(409, "pasaron mas de 24 h desde su ultimo mensaje")
         if not mandar(datos.telefono, "persona", datos.texto):
             raise HTTPException(502, "WhatsApp rechazo el envio")
+        almacen.esperar(datos.telefono, "la atiende una persona")  # el bot no habla encima
         return {"ok": True}
 
     @app.post("/admin/liberar")

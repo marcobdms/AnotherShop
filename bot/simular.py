@@ -1,6 +1,6 @@
 """Chatear con el bot desde la terminal, sin WhatsApp.
 
-    TIENDA_API_URL=https://... ANTHROPIC_API_KEY=... BOT_FICHA=ficha.md python simular.py
+    TIENDA_API_URL=https://... GEMINI_API_KEY=... BOT_FICHA=ficha.md python simular.py
 """
 from app.cerebro import Cerebro
 from app.main import leer_ficha

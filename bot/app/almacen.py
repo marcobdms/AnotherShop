@@ -10,7 +10,7 @@ ESQUEMA = """
 create table if not exists mensajes (
   id integer primary key autoincrement, wamid text unique, telefono text not null,
   autor text not null check (autor in ('clienta','bot','persona')),
-  texto text not null, creado real not null);
+  texto text not null, creado real not null, media_id text not null default '');
 create index if not exists mensajes_tel on mensajes (telefono, id);
 create table if not exists conversaciones (
   telefono text primary key, nombre text not null default '',
@@ -32,13 +32,14 @@ class Almacen:
         with self.lock, self.db:
             return [dict(f) for f in self.db.execute(sql, args).fetchall()]
 
-    def entrada(self, wamid: str, telefono: str, nombre: str, texto: str) -> int | None:
+    def entrada(self, wamid: str, telefono: str, nombre: str, texto: str, media_id: str = "") -> int | None:
         """Guarda un mensaje de clienta. None si Meta lo esta repitiendo."""
         ahora = time.time()
         with self.lock, self.db:
             cur = self.db.execute(
-                "insert or ignore into mensajes (wamid, telefono, autor, texto, creado) values (?,?,'clienta',?,?)",
-                (wamid, telefono, texto, ahora))
+                "insert or ignore into mensajes (wamid, telefono, autor, texto, creado, media_id) "
+                "values (?,?,'clienta',?,?,?)",
+                (wamid, telefono, texto, ahora, media_id))
             if not cur.rowcount:
                 return None
             self.db.execute(
@@ -67,7 +68,19 @@ class Almacen:
 
     def mensajes(self, telefono: str, limite: int = 50) -> list[dict[str, Any]]:
         return list(reversed(self._filas(
-            "select autor, texto, creado from mensajes where telefono=? order by id desc limit ?", telefono, limite)))
+            "select autor, texto, creado, media_id from mensajes where telefono=? order by id desc limit ?",
+            telefono, limite)))
+
+    def tiene_archivo(self, media_id: str) -> bool:
+        return bool(media_id) and bool(self._filas("select 1 from mensajes where media_id=? limit 1", media_id))
+
+    def conversaciones(self, limite: int = 100) -> list[dict[str, Any]]:
+        """Las que esperan a una persona primero; luego, las mas recientes."""
+        return self._filas(
+            "select c.telefono, c.nombre, c.esperando, c.motivo, m.autor, m.texto, m.creado as ultimo "
+            "from conversaciones c join mensajes m on m.id = "
+            "(select max(id) from mensajes where telefono = c.telefono) "
+            "order by (c.esperando and m.autor <> 'persona') desc, m.creado desc limit ?", limite)
 
     def esperar(self, telefono: str, motivo: str) -> None:
         self._filas("update conversaciones set esperando=1, motivo=? where telefono=?", motivo[:300], telefono)

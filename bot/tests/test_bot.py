@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.almacen import Almacen
 from app.cerebro import MENSAJE_ESPERA, Cerebro, Resultado, cifras_inventadas
+from app.gemini import ClienteGemini
 from app.main import crear_app
 from app.tienda import BINANCE_P2P, Tienda
 
@@ -207,3 +208,65 @@ def test_el_reporte_no_lleva_textos_ni_telefonos(web):
     assert r.json()["recibidos"] == 1 and "ignora" not in r.text and "58414" not in r.text
     assert cliente.get("/admin/pendientes", headers=auth(REPORTE)).status_code == 401
     assert cliente.get("/admin/resumen").status_code == 401
+
+
+def test_gemini_usa_herramientas_y_cambia_de_modelo(tienda):
+    llamada = {"functionCall": {"name": "buscar_prendas", "args": {"texto": "vestido rojo", "talla": ""}, "id": "c1"},
+               "thoughtSignature": "firma"}
+    respuestas = [(503, {}),
+                  (200, {"candidates": [{"finishReason": "STOP", "content": {"parts": [llamada]}}]}),
+                  (200, {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "Vale $22"}]}}]})]
+    pedidas = []
+
+    def pedir_modelo(url, clave, cuerpo):
+        pedidas.append((url, json.loads(json.dumps(cuerpo))))
+        return respuestas.pop(0)
+
+    r = Cerebro(tienda, "ficha", ClienteGemini("k", pedir_modelo)).responder(PREGUNTA)
+    assert r.texto == "Vale $22" and not r.escalar
+    assert "3.5-flash-lite" in pedidas[0][0] and "3.1-flash-lite" in pedidas[1][0]
+    modelo, resultado = pedidas[2][1]["contents"][1:]
+    assert modelo == {"role": "model", "parts": [llamada]}  # la firma vuelve intacta
+    assert resultado["parts"][0]["functionResponse"]["id"] == "c1"
+
+
+def test_gemini_caido_pasa_a_una_persona(tienda):
+    r = Cerebro(tienda, "ficha", ClienteGemini("k", lambda *a: (429, {}))).responder(PREGUNTA)
+    assert r.escalar.startswith("fallo tecnico") and r.texto == MENSAJE_ESPERA
+
+
+def foto(cliente, mime="image/jpeg"):
+    cuerpo = json.dumps({"entry": [{"changes": [{"value": {
+        "metadata": {"phone_number_id": "99"},
+        "messages": [{"id": "f1", "from": "584140000000", "type": "image",
+                      "image": {"id": "12345", "mime_type": mime, "caption": "pago"}}]}}]}]}).encode()
+    firma = "sha256=" + hmac.new(b"secreto", cuerpo, hashlib.sha256).hexdigest()
+    return cliente.post("/wa/webhook", content=cuerpo, headers={"x-hub-signature-256": firma})
+
+
+@pytest.mark.parametrize("mime,entregado", [("image/jpeg", "image/jpeg"), ("text/html", "application/octet-stream")])
+def test_panel_muestra_archivos(tmp_path, monkeypatch, mime, entregado):
+    for k, v in {"WA_APP_SECRET": "secreto", "WA_PHONE_NUMBER_ID": "99", "BOT_ADMIN_TOKEN": ADMIN}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("WA_SOLO_NUMEROS", raising=False)
+    monkeypatch.delenv("WA_AVISAR_A", raising=False)
+    app = crear_app(Almacen(str(tmp_path / "b.db")), N(), lambda t, x: None, lambda i: (b"datos", mime))
+    cliente = TestClient(app)
+    foto(cliente, mime)
+    chats = cliente.get("/admin/conversaciones", headers=auth(ADMIN)).json()["conversaciones"]
+    assert chats[0]["esperando"] == 1
+    mensajes = cliente.get("/admin/conversacion?telefono=584140000000", headers=auth(ADMIN)).json()
+    assert (mensajes[0]["texto"], mensajes[0]["media_id"]) == ("[image] pago", "12345")
+    r = cliente.get("/admin/archivo?id=12345", headers=auth(ADMIN))
+    assert r.content == b"datos" and r.headers["content-type"] == entregado
+    assert cliente.get("/admin/archivo?id=999", headers=auth(ADMIN)).status_code == 404
+    assert cliente.get("/admin/archivo?id=12345").status_code == 401
+    assert cliente.get("/panel").status_code == 200
+
+
+def test_si_respondes_tu_el_bot_no_habla_encima(web):
+    cliente, enviados, _ = web
+    llega(cliente, "w1")
+    cliente.post("/admin/responder", headers=auth(ADMIN), json={"telefono": "584140000000", "texto": "soy yo"})
+    llega(cliente, "w2")
+    assert [t for _, t in enviados] == ["Hola!", "soy yo"]

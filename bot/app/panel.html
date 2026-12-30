@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chats">
+<meta name="robots" content="noindex">
+<title>Chats de la tienda</title>
+<style>
+:root{--fondo:#f4f2ee;--caja:#fff;--texto:#1c1b19;--suave:#6f6b63;--borde:#e2ded6;--mio:#d9f2d0;--bot:#e6ecf7;--aviso:#c4432b}
+@media (prefers-color-scheme:dark){:root{--fondo:#141413;--caja:#1f1e1c;--texto:#eeece6;--suave:#9d988e;--borde:#34322e;--mio:#23432a;--bot:#232c3f;--aviso:#e0705a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--fondo);color:var(--texto);font:16px/1.4 system-ui,sans-serif}
+.pantalla{display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:12px;background:var(--caja);border-bottom:1px solid var(--borde)}
+header h1{font-size:17px;margin:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+button,input,textarea{font:inherit;color:inherit;border:1px solid var(--borde);border-radius:10px;background:var(--caja);padding:9px 12px}
+button{cursor:pointer}
+button.principal{background:var(--texto);color:var(--fondo);border-color:var(--texto)}
+.lista{flex:1;overflow-y:auto}
+.fila{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--borde);border-radius:0;padding:12px}
+.fila b{display:flex;justify-content:space-between;gap:8px}
+.fila small{display:block;color:var(--suave);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.marca{font-size:12px;font-weight:600;color:var(--aviso);white-space:nowrap}
+.marca.tuya{color:var(--suave)}
+.mensajes{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.burbuja{max-width:85%;padding:8px 11px;border-radius:12px;background:var(--caja);white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.burbuja.bot{background:var(--bot);align-self:flex-end}
+.burbuja.persona{background:var(--mio);align-self:flex-end}
+.burbuja small{display:block;color:var(--suave);font-size:11px;margin-top:3px}
+.burbuja img,.burbuja video{display:block;max-width:100%;border-radius:8px;margin-bottom:4px}
+.burbuja audio{display:block;max-width:100%}
+.aviso{padding:8px 12px;color:var(--aviso);font-size:14px}
+footer{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--caja);border-top:1px solid var(--borde)}
+footer textarea{flex:1;resize:none}
+form.entrar{margin:auto;display:flex;flex-direction:column;gap:12px;width:min(320px,90%)}
+.vacio{padding:24px;text-align:center;color:var(--suave)}
+</style>
+</head>
+<body>
+<div class="pantalla" id="entrar" hidden>
+  <form class="entrar" id="form-clave">
+    <h1>Chats de la tienda</h1>
+    <input type="password" id="clave" placeholder="Clave" autocomplete="current-password" required>
+    <button class="principal">Entrar</button>
+    <div class="aviso" id="error-clave"></div>
+  </form>
+</div>
+
+<div class="pantalla" id="inicio" hidden>
+  <header><h1>Chats</h1><button id="pausa"></button></header>
+  <div class="aviso" id="error-lista"></div>
+  <div class="lista" id="lista"></div>
+</div>
+
+<div class="pantalla" id="chat" hidden>
+  <header><button id="volver">&larr;</button><h1 id="quien"></h1><button id="liberar">Devolver al bot</button></header>
+  <div class="mensajes" id="mensajes"></div>
+  <div class="aviso" id="error-chat"></div>
+  <footer><textarea id="texto" rows="2" placeholder="Escribe tu respuesta"></textarea><button class="principal" id="enviar">Enviar</button></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let clave = localStorage.getItem("clave") || "";
+let abierta = null, enPausa = false, pintado = "", chats = [];
+const archivos = new Map();
+
+function pantalla(id) { for (const p of ["entrar", "inicio", "chat"]) $(p).hidden = p !== id; }
+
+async function api(ruta, cuerpo) {
+  const r = await fetch(ruta, {
+    method: cuerpo ? "POST" : "GET",
+    headers: {Authorization: "Bearer " + clave, ...(cuerpo ? {"Content-Type": "application/json"} : {})},
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined, cache: "no-store"});
+  if (r.status === 401) { salir("Clave incorrecta"); throw new Error("Clave incorrecta"); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "No se pudo (" + r.status + ")");
+  return r;
+}
+
+function salir(motivo) {
+  clave = ""; localStorage.removeItem("clave"); abierta = null;
+  $("error-clave").textContent = motivo; pantalla("entrar");
+}
+
+function nuevo(etiqueta, clase, texto) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+
+const hora = s => new Date(s * 1000).toLocaleString("es", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+
+async function cargarLista() {
+  const datos = await (await api("/admin/conversaciones")).json();
+  enPausa = datos.en_pausa; chats = datos.conversaciones;
+  $("pausa").textContent = enPausa ? "Bot en pausa · activar" : "Pausar bot";
+  const filas = chats.map(c => {
+    const b = nuevo("button", "fila"), titulo = nuevo("b");
+    titulo.append(nuevo("span", "", c.nombre || "+" + c.telefono));
+    if (c.esperando) titulo.append(nuevo("span", c.autor === "persona" ? "marca tuya" : "marca",
+                                         c.autor === "persona" ? "La llevas tú" : "Te espera"));
+    b.append(titulo, nuevo("small", "", (c.autor === "clienta" ? "" : "↩ ") + c.texto),
+             nuevo("small", "", c.esperando && c.motivo ? c.motivo + " · " + hora(c.ultimo) : hora(c.ultimo)));
+    b.onclick = () => abrir(c.telefono);
+    return b;
+  });
+  $("lista").replaceChildren(...(filas.length ? filas : [nuevo("div", "vacio", "Todavía no ha escrito nadie.")]));
+}
+
+function abrir(telefono) {
+  abierta = telefono; pintado = ""; $("texto").value = ""; $("error-chat").textContent = "";
+  $("mensajes").replaceChildren(); history.pushState({chat: true}, "");
+  pantalla("chat"); refrescar();
+}
+
+async function adjunto(m, caja) {
+  try {
+    let a = archivos.get(m.media_id);
+    if (!a) {
+      const blob = await (await api("/admin/archivo?id=" + encodeURIComponent(m.media_id))).blob();
+      a = {url: URL.createObjectURL(blob), tipo: blob.type};
+      archivos.set(m.media_id, a);
+    }
+    const clase = a.tipo.split("/")[0];
+    const e = nuevo(clase === "image" ? "img" : clase === "audio" ? "audio" : clase === "video" ? "video" : "a");
+    if (e.tagName === "A") { e.href = a.url; e.download = a.tipo === "application/pdf" ? "archivo.pdf" : "archivo"; e.textContent = "Descargar archivo"; }
+    else { e.src = a.url; e.controls = true; }
+    caja.replaceChildren(e);
+  } catch (error) { caja.textContent = "No se pudo abrir el archivo"; }
+}
+
+async function cargarChat() {
+  const telefono = abierta;
+  const mensajes = await (await api("/admin/conversacion?telefono=" + encodeURIComponent(telefono))).json();
+  if (telefono !== abierta) return;
+  const c = chats.find(x => x.telefono === telefono) || {};
+  $("quien").textContent = c.nombre ? c.nombre + " · +" + telefono : "+" + telefono;
+  $("liberar").hidden = !c.esperando;
+  const deClienta = mensajes.filter(m => m.autor === "clienta").pop();
+  const cerrada = !deClienta || Date.now() / 1000 - deClienta.creado > 86400;
+  $("enviar").disabled = cerrada;
+  $("texto").placeholder = cerrada ? "Pasaron 24 h: WhatsApp no deja escribirle" : "Escribe tu respuesta";
+  const firma = JSON.stringify(mensajes);
+  if (firma === pintado) return;
+  pintado = firma;
+  $("mensajes").replaceChildren(...mensajes.map(m => {
+    const b = nuevo("div", "burbuja " + m.autor);
+    if (m.media_id) { const caja = nuevo("div", "", "Cargando archivo…"); b.append(caja); adjunto(m, caja); }
+    b.append(nuevo("span", "", m.texto));
+    b.append(nuevo("small", "", (m.autor === "bot" ? "Bot · " : m.autor === "persona" ? "Tú · " : "") + hora(m.creado)));
+    return b;
+  }));
+  $("mensajes").scrollTop = $("mensajes").scrollHeight;
+}
+
+async function refrescar() {
+  if (!clave || document.hidden) return;
+  try {
+    await cargarLista();
+    if (abierta) await cargarChat();
+    $("error-lista").textContent = "";
+  } catch (error) { $(abierta ? "error-chat" : "error-lista").textContent = error.message; }
+}
+
+async function accion(hacer) {
+  $("error-chat").textContent = "";
+  try { await hacer(); await refrescar(); }
+  catch (error) { $(abierta ? "error-chat" : "error-lista").textContent = error.message; }
+}
+
+$("form-clave").onsubmit = async e => {
+  e.preventDefault(); clave = $("clave").value.trim();
+  try { await cargarLista(); localStorage.setItem("clave", clave); $("clave").value = ""; $("error-clave").textContent = ""; pantalla("inicio"); }
+  catch (error) { $("error-clave").textContent = error.message; }
+};
+$("enviar").onclick = () => accion(async () => {
+  const texto = $("texto").value.trim();
+  if (!texto) return;
+  $("enviar").disabled = true;
+  try { await api("/admin/responder", {telefono: abierta, texto}); $("texto").value = ""; }
+  finally { $("enviar").disabled = false; }
+});
+$("liberar").onclick = () => accion(() => api("/admin/liberar", {telefono: abierta}));
+$("pausa").onclick = () => {
+  if (!enPausa && !confirm("¿Pausar el bot? No contestará a nadie hasta que lo actives.")) return;
+  accion(() => api("/admin/pausa", {activa: !enPausa}));
+};
+$("volver").onclick = () => history.back();
+window.onpopstate = () => { abierta = null; pantalla(clave ? "inicio" : "entrar"); refrescar(); };
+document.onvisibilitychange = refrescar;
+
+pantalla(clave ? "inicio" : "entrar");
+refrescar();
+setInterval(refrescar, 5000);
+</script>
+</body>
+</html>
