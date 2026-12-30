@@ -29,3 +29,17 @@ def test_reparte_por_ruta():
     assert c.get("/health").json() == {"quien": "puente"}
     assert c.get("/v10").json() == {"quien": "puente"}
     assert c.get("/v1/x").json() == {"quien": "pasarela"}
+
+
+def test_rutas_del_bot():
+    puente, pasarela, bot = FastAPI(), FastAPI(), FastAPI()
+
+    for ruta in ("/panel", "/admin/x", "/wa/webhook"):
+        bot.add_api_route(ruta, lambda: {"quien": "bot"})
+    puente.add_api_route("/health", lambda: {"quien": "puente"})
+
+    c = TestClient(crear(puente, pasarela, bot))
+    for ruta in ("/panel", "/admin/x", "/wa/webhook"):
+        assert c.get(ruta).json() == {"quien": "bot"}
+    assert c.get("/health").json() == {"quien": "puente"}
+    assert TestClient(crear(puente, pasarela)).get("/panel").status_code == 404

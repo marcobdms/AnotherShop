@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 3938" width="2440" height="3938" font-family="Inter, 'Segoe UI', Arial, sans-serif" role="img" aria-label="Mapa del proyecto Another NPC Shop: piezas, base de datos, recorridos y pendientes"><defs><marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0a0a0a"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7e22ce"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b45309"/></marker><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker></defs><rect width="2440" height="3938" fill="#fff"/><text x="60" y="72" font-size="42" fill="#0a0a0a" font-weight="800" text-anchor="start">ANOTHER NPC SHOP: mapa del proyecto</text>
-<text x="60" y="108" font-size="20" fill="#555555" font-weight="400" text-anchor="start">Quién usa qué, dónde vive cada pieza, qué guarda la base de datos y qué está a medias. Actualizado: 28/12/2026.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 4166" width="2440" height="4166" font-family="Inter, 'Segoe UI', Arial, sans-serif" role="img" aria-label="Mapa del proyecto Another NPC Shop: piezas, base de datos, recorridos y pendientes"><defs><marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0a0a0a"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7e22ce"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b45309"/></marker><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker></defs><rect width="2440" height="4166" fill="#fff"/><text x="60" y="72" font-size="42" fill="#0a0a0a" font-weight="800" text-anchor="start">ANOTHER NPC SHOP: mapa del proyecto</text>
+<text x="60" y="108" font-size="20" fill="#555555" font-weight="400" text-anchor="start">Quién usa qué, dónde vive cada pieza, qué guarda la base de datos y qué está a medias. Actualizado: 30/12/2026.</text>
 <rect x="1560" y="56" width="18" height="18" rx="4" fill="#0a0a0a"/>
 <text x="1586" y="71" font-size="17" fill="#0a0a0a" font-weight="400" text-anchor="start">Pantallas</text>
 <rect x="1701" y="56" width="18" height="18" rx="4" fill="#1d4ed8"/>
@@ -124,7 +124,7 @@
 <text x="1620" y="678" font-size="14.5" fill="#1d4ed8" font-weight="600" text-anchor="middle">y comprobantes</text>
 <polyline points="1500,885 1736,885" fill="none" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#b)"/>
 <text x="1618" y="875" font-size="14.5" fill="#1d4ed8" font-weight="600" text-anchor="middle">consulta y avisa</text>
-<rect x="40" y="1030" width="1990" height="292" rx="10" fill="#fbf7ff" stroke="#7e22ce" stroke-width="1.4"/>
+<rect x="40" y="1030" width="1990" height="412" rx="10" fill="#fbf7ff" stroke="#7e22ce" stroke-width="1.4"/>
 <text x="60" y="1060" font-size="19" fill="#7e22ce" font-weight="700" text-anchor="start">Ventas que llegan por WhatsApp (automático)</text>
 <rect x="60" y="1080" width="260" height="220" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="2"/>
 <text x="76" y="1109" font-size="20" fill="#0a0a0a" font-weight="700" text-anchor="start">Marco en WhatsApp</text>
@@ -179,372 +179,380 @@
 <text x="1860" y="1002" font-size="14.5" fill="#1d4ed8" font-weight="600" text-anchor="start">guarda la venta o el abono</text>
 <polyline points="2340,1190 2404,1190 2404,550 2326,550" fill="none" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#b)"/>
 <text x="2396" y="1100" font-size="14.5" fill="#1d4ed8" font-weight="600" text-anchor="end">lee</text>
-<rect x="0" y="1370" width="2440" height="64" fill="#0a0a0a"/>
-<text x="60" y="1412" font-size="28" fill="#fff" font-weight="700" text-anchor="start">2. La base de datos por dentro</text>
-<text x="2380" y="1411" font-size="18" fill="#dddddd" font-weight="400" text-anchor="end">Flecha = &quot;uno tiene varios&quot;. Línea de puntos = copia el dato, no lo enlaza</text>
-<text x="60" y="1474" font-size="20" fill="#15803d" font-weight="700" text-anchor="start">Catálogo</text>
-<text x="1200" y="1474" font-size="20" fill="#15803d" font-weight="700" text-anchor="start">Cuentas y ajustes de la tienda</text>
-<rect x="60" y="1492" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<path d="M60 1530 V1498 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V1530 Z" fill="#15803d"/>
-<text x="74" y="1518" font-size="18" fill="#fff" font-weight="700" text-anchor="start">productos</text>
-<text x="74" y="1554" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cada prenda.</text>
-<text x="74" y="1580" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">nombre, ref, marca, precio, precio de</text>
-<text x="74" y="1599" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">coste, foto principal, drop,</text>
-<text x="74" y="1618" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">disponible (sí/no)</text>
-<rect x="440" y="1492" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<path d="M440 1530 V1498 a6 6 0 0 1 6 -6 H754 a6 6 0 0 1 6 6 V1530 Z" fill="#15803d"/>
-<text x="454" y="1518" font-size="18" fill="#fff" font-weight="700" text-anchor="start">variantes</text>
-<text x="454" y="1554" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Los colores de cada prenda.</text>
-<text x="454" y="1580" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">color, foto del color</text>
-<rect x="820" y="1492" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<path d="M820 1530 V1498 a6 6 0 0 1 6 -6 H1134 a6 6 0 0 1 6 6 V1530 Z" fill="#15803d"/>
-<text x="834" y="1518" font-size="18" fill="#fff" font-weight="700" text-anchor="start">inventario</text>
-<text x="834" y="1554" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cuántas quedan de cada talla.</text>
-<text x="834" y="1580" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">talla, stock, disponible</text>
-<rect x="1200" y="1492" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<path d="M1200 1530 V1498 a6 6 0 0 1 6 -6 H1514 a6 6 0 0 1 6 6 V1530 Z" fill="#15803d"/>
-<text x="1214" y="1518" font-size="18" fill="#fff" font-weight="700" text-anchor="start">auth.users</text>
-<text x="1214" y="1554" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Clientas registradas en la tienda.</text>
-<text x="1214" y="1575" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">La maneja Supabase.</text>
-<text x="1214" y="1601" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">email, contraseña cifrada</text>
-<rect x="1580" y="1492" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<path d="M1580 1530 V1498 a6 6 0 0 1 6 -6 H1894 a6 6 0 0 1 6 6 V1530 Z" fill="#15803d"/>
-<text x="1594" y="1518" font-size="18" fill="#fff" font-weight="700" text-anchor="start">favorites</text>
-<text x="1594" y="1554" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Favoritos de cada clienta con</text>
-<text x="1594" y="1575" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cuenta (son su carrito).</text>
-<text x="1594" y="1601" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">clienta, prenda</text>
-<rect x="1960" y="1492" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<path d="M1960 1530 V1498 a6 6 0 0 1 6 -6 H2274 a6 6 0 0 1 6 6 V1530 Z" fill="#15803d"/>
-<text x="1974" y="1518" font-size="18" fill="#fff" font-weight="700" text-anchor="start">configuracion_catalogo</text>
-<text x="1974" y="1554" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Los Ajustes de la tienda, en una</text>
-<text x="1974" y="1575" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">sola fila.</text>
-<text x="1974" y="1601" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">WhatsApp, métodos de pago, tasa</text>
-<text x="1974" y="1620" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">manual, filtros</text>
-<polyline points="380,1588 436,1588" fill="none" stroke="#15803d" stroke-width="2.4" marker-end="url(#g)"/>
-<polyline points="760,1588 816,1588" fill="none" stroke="#15803d" stroke-width="2.4" marker-end="url(#g)"/>
-<polyline points="1520,1588 1576,1588" fill="none" stroke="#15803d" stroke-width="2.4" marker-end="url(#g)"/>
-<text x="60" y="1726" font-size="20" fill="#0f766e" font-weight="700" text-anchor="start">Pedidos web</text>
-<text x="820" y="1726" font-size="20" fill="#0f766e" font-weight="700" text-anchor="start">Negocio (CRM)</text>
-<rect x="60" y="1770" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M60 1808 V1776 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V1808 Z" fill="#0f766e"/>
-<text x="74" y="1796" font-size="18" fill="#fff" font-weight="700" text-anchor="start">pedido_items</text>
-<text x="74" y="1832" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Prendas de cada pedido, con el</text>
-<text x="74" y="1853" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">precio de ese momento.</text>
-<text x="74" y="1879" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">prenda, color, talla, cantidad,</text>
-<text x="74" y="1898" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">precio</text>
-<rect x="440" y="1770" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M440 1808 V1776 a6 6 0 0 1 6 -6 H754 a6 6 0 0 1 6 6 V1808 Z" fill="#0f766e"/>
-<text x="454" y="1796" font-size="18" fill="#fff" font-weight="700" text-anchor="start">pedidos</text>
-<text x="454" y="1832" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Lo que pide una clienta en la web.</text>
-<text x="454" y="1853" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Aún no es una venta.</text>
-<text x="454" y="1879" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">número ANPC-XXXXXX, estado, nombre,</text>
-<text x="454" y="1898" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">teléfono, total</text>
-<rect x="820" y="1770" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M820 1808 V1776 a6 6 0 0 1 6 -6 H1134 a6 6 0 0 1 6 6 V1808 Z" fill="#0f766e"/>
-<text x="834" y="1796" font-size="18" fill="#fff" font-weight="700" text-anchor="start">clientes</text>
-<text x="834" y="1832" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Las clientas del CRM.</text>
-<text x="834" y="1858" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">nombre, teléfono, email, notas. Puede</text>
-<text x="834" y="1877" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">enlazar con su cuenta de la tienda</text>
-<rect x="1200" y="1770" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M1200 1808 V1776 a6 6 0 0 1 6 -6 H1514 a6 6 0 0 1 6 6 V1808 Z" fill="#0f766e"/>
-<text x="1214" y="1796" font-size="18" fill="#fff" font-weight="700" text-anchor="start">ventas</text>
-<text x="1214" y="1832" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cada compra. Es lo que cuenta en</text>
-<text x="1214" y="1853" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">los totales.</text>
-<text x="1214" y="1879" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">total, drop, activa o anulada, nota</text>
-<rect x="1580" y="1770" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M1580 1808 V1776 a6 6 0 0 1 6 -6 H1894 a6 6 0 0 1 6 6 V1808 Z" fill="#0f766e"/>
-<text x="1594" y="1796" font-size="18" fill="#fff" font-weight="700" text-anchor="start">venta_items</text>
-<text x="1594" y="1832" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Prendas de cada venta.</text>
-<text x="1594" y="1858" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">prenda, color, talla, cantidad,</text>
-<text x="1594" y="1877" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">precio cobrado</text>
-<rect x="1960" y="1770" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M1960 1808 V1776 a6 6 0 0 1 6 -6 H2274 a6 6 0 0 1 6 6 V1808 Z" fill="#0f766e"/>
-<text x="1974" y="1796" font-size="18" fill="#fff" font-weight="700" text-anchor="start">devoluciones</text>
-<text x="1974" y="1832" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Prendas devueltas. Vuelven al</text>
-<text x="1974" y="1853" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">stock y bajan el total.</text>
-<text x="1974" y="1879" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">prenda, importe, motivo</text>
-<rect x="60" y="2016" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M60 2054 V2022 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V2054 Z" fill="#0f766e"/>
-<text x="74" y="2042" font-size="18" fill="#fff" font-weight="700" text-anchor="start">pedido_pagos</text>
-<text x="74" y="2078" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Pago que la clienta dice haber</text>
-<text x="74" y="2099" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">hecho.</text>
-<text x="74" y="2125" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">método, moneda, tasa, referencia,</text>
-<text x="74" y="2144" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">comprobante, verificado</text>
-<rect x="440" y="2016" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M440 2054 V2022 a6 6 0 0 1 6 -6 H754 a6 6 0 0 1 6 6 V2054 Z" fill="#0f766e"/>
-<text x="454" y="2042" font-size="18" fill="#fff" font-weight="700" text-anchor="start">pedido_emails</text>
-<text x="454" y="2078" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Qué correos se enviaron.</text>
-<text x="454" y="2104" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">recibido, verificado, confirmado,</text>
-<text x="454" y="2123" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">cancelado</text>
-<rect x="820" y="2016" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M820 2054 V2022 a6 6 0 0 1 6 -6 H1134 a6 6 0 0 1 6 6 V2054 Z" fill="#0f766e"/>
-<text x="834" y="2042" font-size="18" fill="#fff" font-weight="700" text-anchor="start">comprobantes_cliente</text>
-<text x="834" y="2078" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Fotos de pagos subidas desde el</text>
-<text x="834" y="2099" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">CRM.</text>
-<text x="834" y="2125" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">enlace al archivo privado</text>
-<rect x="1200" y="2016" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M1200 2054 V2022 a6 6 0 0 1 6 -6 H1514 a6 6 0 0 1 6 6 V2054 Z" fill="#0f766e"/>
-<text x="1214" y="2042" font-size="18" fill="#fff" font-weight="700" text-anchor="start">abonos</text>
-<text x="1214" y="2078" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cada pago que hace una clienta.</text>
-<text x="1214" y="2104" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">monto, moneda, tasa, valor en USD,</text>
-<text x="1214" y="2123" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">método, drop</text>
-<rect x="1580" y="2016" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-<path d="M1580 2054 V2022 a6 6 0 0 1 6 -6 H1894 a6 6 0 0 1 6 6 V2054 Z" fill="#0f766e"/>
-<text x="1594" y="2042" font-size="18" fill="#fff" font-weight="700" text-anchor="start">abono_asignaciones</text>
-<text x="1594" y="2078" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Reparte cada abono entre las</text>
-<text x="1594" y="2099" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">compras que debe.</text>
-<text x="1594" y="2125" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">abono, venta, monto</text>
-<rect x="1960" y="2016" width="320" height="176" rx="6" fill="#eefaf8" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="6 5"/>
-<text x="1974" y="2046" font-size="18" fill="#0f766e" font-weight="700" text-anchor="start">¿Cuánto debe una clienta?</text>
-<text x="1974" y="2078" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Suma de sus ventas activas</text>
-<text x="1974" y="2100" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">menos la suma de sus abonos,</text>
-<text x="1974" y="2122" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">solo del drop activo.</text>
-<text x="1974" y="2144" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">No se guarda: se calcula</text>
-<text x="1974" y="2166" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cada vez.</text>
-<polyline points="440,1866 384,1866" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="1140,1866 1196,1866" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="1520,1866 1576,1866" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="760,1866 816,1866" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<text x="790.0" y="1840" font-size="13.5" fill="#0f766e" font-weight="600" text-anchor="middle">al con-</text>
-<text x="790.0" y="1856" font-size="13.5" fill="#0f766e" font-weight="600" text-anchor="middle">firmar</text>
-<polyline points="640,1770 640,1748 1270,1748 1270,1766" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<text x="1110" y="1742" font-size="14.5" fill="#0f766e" font-weight="600" text-anchor="middle">al confirmarlo crea la venta</text>
-<polyline points="1440,1770 1440,1748 2120,1748 2120,1766" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="520,1946 520,1980 220,1980 220,2012" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="640,1946 640,2012" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="900,1946 900,2012" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="1060,1946 1060,1980 1300,1980 1300,2012" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="1440,1946 1440,1980 1740,1980 1740,2012" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="1520,2112 1576,2112" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
-<polyline points="340,1668 340,1766" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-dasharray="3 6" marker-end="url(#c)"/>
-<polyline points="360,1668 360,1694 1830,1694 1830,1766" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-dasharray="3 6" marker-end="url(#c)"/>
-<text x="380" y="1688" font-size="14.5" fill="#0f766e" font-weight="600" text-anchor="start">la venta y el pedido copian nombre, foto y precio: si cambias la prenda, el historial no cambia</text>
-<text x="60" y="2252" font-size="20" fill="#525252" font-weight="700" text-anchor="start">Sistema</text>
-<rect x="60" y="2270" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<path d="M60 2308 V2276 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V2308 Z" fill="#525252"/>
-<text x="74" y="2296" font-size="18" fill="#fff" font-weight="700" text-anchor="start">admin_users</text>
-<text x="74" y="2332" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Quién puede entrar al CRM.</text>
-<text x="74" y="2358" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">usuario, contraseña cifrada (nadie</text>
-<text x="74" y="2377" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">puede leerla)</text>
-<rect x="440" y="2270" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<path d="M440 2308 V2276 a6 6 0 0 1 6 -6 H754 a6 6 0 0 1 6 6 V2308 Z" fill="#525252"/>
-<text x="454" y="2296" font-size="18" fill="#fff" font-weight="700" text-anchor="start">audit_log</text>
-<text x="454" y="2332" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">La caja negra: quién cambió qué y</text>
-<text x="454" y="2353" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cuándo. Se llena sola.</text>
-<text x="454" y="2379" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">tabla, antes, después</text>
-<rect x="820" y="2270" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<path d="M820 2308 V2276 a6 6 0 0 1 6 -6 H1134 a6 6 0 0 1 6 6 V2308 Z" fill="#525252"/>
-<text x="834" y="2296" font-size="18" fill="#fff" font-weight="700" text-anchor="start">historial_catalogo</text>
-<text x="834" y="2332" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cambios de agotado y disponible</text>
-<text x="834" y="2353" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">hechos desde Admin.</text>
-<text x="834" y="2379" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">prenda, usuario, fecha</text>
-<rect x="1200" y="2270" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<path d="M1200 2308 V2276 a6 6 0 0 1 6 -6 H1514 a6 6 0 0 1 6 6 V2308 Z" fill="#525252"/>
-<text x="1214" y="2296" font-size="18" fill="#fff" font-weight="700" text-anchor="start">instagram_posts y _log</text>
-<text x="1214" y="2332" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Qué prendas ya se publicaron y</text>
-<text x="1214" y="2353" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cada intento.</text>
-<text x="1214" y="2379" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">enlace, resultado</text>
-<rect x="1580" y="2270" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<path d="M1580 2308 V2276 a6 6 0 0 1 6 -6 H1894 a6 6 0 0 1 6 6 V2308 Z" fill="#525252"/>
-<text x="1594" y="2296" font-size="18" fill="#fff" font-weight="700" text-anchor="start">instagram_cron y _runs</text>
-<text x="1594" y="2332" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">A qué horas publica solo y cada</text>
-<text x="1594" y="2353" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">disparo.</text>
-<text x="1594" y="2379" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">activo, horarios, cantidad</text>
-<rect x="1960" y="2270" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<path d="M1960 2308 V2276 a6 6 0 0 1 6 -6 H2274 a6 6 0 0 1 6 6 V2308 Z" fill="#525252"/>
-<text x="1974" y="2296" font-size="18" fill="#fff" font-weight="700" text-anchor="start">instagram_token</text>
-<text x="1974" y="2332" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Guarda la llave de Instagram</text>
-<text x="1974" y="2353" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cuando se renueva. Hoy vacía.</text>
-<text x="1974" y="2379" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">llave, caducidad</text>
-<rect x="0" y="2496" width="2440" height="64" fill="#0a0a0a"/>
-<text x="60" y="2538" font-size="28" fill="#fff" font-weight="700" text-anchor="start">3. Qué pasa, paso a paso</text>
-<text x="2380" y="2537" font-size="18" fill="#dddddd" font-weight="400" text-anchor="end">Seis recorridos completos</text>
-<text x="60" y="2628" font-size="20" fill="#0a0a0a" font-weight="700" text-anchor="start">Compra en la web</text>
-<rect x="320" y="2588" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
-<text x="334" y="2620" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Clienta elige talla y da sus</text>
-<text x="334" y="2643" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">datos</text>
-<path d="M628 2626 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
-<rect x="666" y="2588" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
-<text x="680" y="2620" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Se crea el pedido. No aparta la</text>
-<text x="680" y="2643" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">prenda</text>
-<path d="M974 2626 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
-<rect x="1012" y="2588" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
-<text x="1026" y="2620" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Paga y declara el pago, con foto</text>
-<text x="1026" y="2643" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">si quiere</text>
-<path d="M1320 2626 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
-<rect x="1358" y="2588" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
-<text x="1372" y="2620" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Si es Binance, se comprueba solo</text>
-<path d="M1666 2626 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
-<rect x="1704" y="2588" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
-<text x="1718" y="2620" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Marco lo confirma en CRM &gt;</text>
-<text x="1718" y="2643" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Pedidos</text>
-<path d="M2012 2626 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
-<rect x="2050" y="2588" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
-<text x="2064" y="2620" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Nace la venta, baja el stock y</text>
-<text x="2064" y="2643" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">sale el correo</text>
-<text x="60" y="2732" font-size="20" fill="#7e22ce" font-weight="700" text-anchor="start">Venta por WhatsApp</text>
-<rect x="320" y="2692" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
-<text x="334" y="2724" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Marco reenvía el mensaje a Muse</text>
-<path d="M628 2730 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
-<rect x="666" y="2692" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
-<text x="680" y="2724" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Muse deja la propuesta en el</text>
-<text x="680" y="2747" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">puente</text>
-<path d="M974 2730 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
-<rect x="1012" y="2692" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
-<text x="1026" y="2724" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El puente despierta a la rutina</text>
-<text x="1026" y="2747" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">de Claude</text>
-<path d="M1320 2730 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
-<rect x="1358" y="2692" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
-<text x="1372" y="2724" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">La pasarela revisa precio, stock</text>
-<text x="1372" y="2747" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">y repetidos</text>
-<path d="M1666 2730 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
-<rect x="1704" y="2692" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
-<text x="1718" y="2724" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Se guarda la venta o el abono en</text>
-<text x="1718" y="2747" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">el CRM</text>
-<path d="M2012 2730 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
-<rect x="2050" y="2692" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
-<text x="2064" y="2724" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Si algo no cuadra queda</text>
-<text x="2064" y="2747" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">pendiente y avisa</text>
-<text x="60" y="2836" font-size="20" fill="#1d4ed8" font-weight="700" text-anchor="start">Marco entra al CRM</text>
-<rect x="320" y="2796" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
-<text x="334" y="2828" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Escribe la contraseña</text>
-<path d="M628 2834 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
-<rect x="666" y="2796" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
-<text x="680" y="2828" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El backend la compara con</text>
-<text x="680" y="2851" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">admin_users</text>
-<path d="M974 2834 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
-<rect x="1012" y="2796" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
-<text x="1026" y="2828" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Tras 8 fallos bloquea 10 minutos</text>
-<path d="M1320 2834 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
-<rect x="1358" y="2796" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
-<text x="1372" y="2828" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Devuelve un pase firmado de 12 h</text>
-<path d="M1666 2834 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
-<rect x="1704" y="2796" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
-<text x="1718" y="2828" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El navegador lo enseña en cada</text>
-<text x="1718" y="2851" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">petición</text>
-<path d="M2012 2834 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
-<rect x="2050" y="2796" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
-<text x="2064" y="2828" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Caduca o cierras la pestaña:</text>
-<text x="2064" y="2851" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">otra vez</text>
-<text x="60" y="2940" font-size="20" fill="#15803d" font-weight="700" text-anchor="start">Cuenta de clienta</text>
-<rect x="320" y="2900" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="334" y="2932" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Se registra con email y</text>
-<text x="334" y="2955" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">contraseña</text>
-<path d="M628 2938 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="666" y="2900" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="680" y="2932" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Supabase guarda la cuenta</text>
-<path d="M974 2938 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="1012" y="2900" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="1026" y="2932" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Sus favoritos pasan del</text>
-<text x="1026" y="2955" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">navegador a la cuenta</text>
-<path d="M1320 2938 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="1358" y="2900" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="1372" y="2932" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Al comprar, el pedido queda a su</text>
-<text x="1372" y="2955" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">nombre</text>
-<path d="M1666 2938 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="1704" y="2900" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="1718" y="2932" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">En Mi cuenta ve sus pedidos</text>
-<path d="M2012 2938 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="2050" y="2900" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="2064" y="2932" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Sin cuenta: consulta con el</text>
-<text x="2064" y="2955" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">número de pedido</text>
-<text x="60" y="3044" font-size="20" fill="#15803d" font-weight="700" text-anchor="start">Foto de una prenda</text>
-<rect x="320" y="3004" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="334" y="3036" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Se sube en CRM &gt; Importar</text>
-<path d="M628 3042 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="666" y="3004" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="680" y="3036" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El backend la manda a</text>
-<text x="680" y="3059" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">catalog-images</text>
-<path d="M974 3042 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="1012" y="3004" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="1026" y="3036" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">En productos solo se guarda el</text>
-<text x="1026" y="3059" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">enlace</text>
-<path d="M1320 3042 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="1358" y="3004" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="1372" y="3036" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">La tienda la enseña desde</text>
-<text x="1372" y="3059" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Supabase</text>
-<path d="M1666 3042 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="1704" y="3004" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="1718" y="3036" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Para Instagram se recorta a 4:5</text>
-<path d="M2012 3042 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
-<rect x="2050" y="3004" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
-<text x="2064" y="3036" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El comprobante va aparte, en</text>
-<text x="2064" y="3059" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">privado</text>
-<text x="60" y="3148" font-size="20" fill="#555555" font-weight="700" text-anchor="start">Trabajar en tu PC</text>
-<rect x="320" y="3108" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
-<text x="334" y="3140" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">npm run dev arranca las tres</text>
-<text x="334" y="3163" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">partes</text>
-<path d="M628 3146 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
-<rect x="666" y="3108" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
-<text x="680" y="3140" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Backend 8010, tienda 5173, CRM</text>
-<text x="680" y="3163" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">5174</text>
-<path d="M974 3146 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
-<rect x="1012" y="3108" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
-<text x="1026" y="3140" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">En tu PC no hay base de datos</text>
-<text x="1026" y="3163" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">propia</text>
-<path d="M1320 3146 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
-<rect x="1358" y="3108" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
-<text x="1372" y="3140" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Usa la que diga el archivo .env</text>
-<path d="M1666 3146 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
-<rect x="1704" y="3108" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
-<text x="1718" y="3140" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Si es la real, lo que toques es</text>
-<text x="1718" y="3163" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">real</text>
-<path d="M2012 3146 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
-<rect x="2050" y="3108" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
-<text x="2064" y="3140" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Subir a main publica tienda y</text>
-<text x="2064" y="3163" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">CRM</text>
-<rect x="0" y="3236" width="2440" height="64" fill="#0a0a0a"/>
-<text x="60" y="3278" font-size="28" fill="#fff" font-weight="700" text-anchor="start">4. Lo que está a medias o falta</text>
-<text x="2380" y="3277" font-size="18" fill="#dddddd" font-weight="400" text-anchor="end">De más a menos importante en cada columna</text>
-<text x="60" y="3340" font-size="24" fill="#b91c1c" font-weight="800" text-anchor="start">Falta</text>
-<rect x="60" y="3358" width="740" height="94" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
-<text x="78" y="3388" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Copiar comprobantes</text>
-<text x="78" y="3414" font-size="17" fill="#333333" font-weight="400" text-anchor="start">La copia diaria trae datos, fotos y cuentas, pero no los archivos de</text>
-<text x="78" y="3437" font-size="17" fill="#333333" font-weight="400" text-anchor="start">comprobantes.</text>
-<rect x="60" y="3466" width="740" height="94" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
-<text x="78" y="3496" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Recuperar contraseña</text>
-<text x="78" y="3522" font-size="17" fill="#333333" font-weight="400" text-anchor="start">La clienta que olvida su contraseña no puede cambiarla. Está el correo</text>
-<text x="78" y="3545" font-size="17" fill="#333333" font-weight="400" text-anchor="start">diseñado, falta la pantalla.</text>
-<rect x="60" y="3574" width="740" height="94" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
-<text x="78" y="3604" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Apartar la prenda</text>
-<text x="78" y="3630" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Dos clientas pueden pedir la misma prenda única. Se la lleva la primera que</text>
-<text x="78" y="3653" font-size="17" fill="#333333" font-weight="400" text-anchor="start">confirmes.</text>
-<text x="840" y="3340" font-size="24" fill="#b45309" font-weight="800" text-anchor="start">A medias</text>
-<rect x="840" y="3358" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
-<text x="858" y="3388" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Agotado se marca a mano</text>
-<text x="858" y="3414" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Al vender baja el stock, pero la tienda sigue mostrando la prenda hasta</text>
-<text x="858" y="3437" font-size="17" fill="#333333" font-weight="400" text-anchor="start">marcarla en Admin. Al anular, igual.</text>
-<rect x="840" y="3466" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
-<text x="858" y="3496" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Pago por la web</text>
-<text x="858" y="3522" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Funciona, pero todavía no ha pasado ningún pedido real pagado de principio a</text>
-<text x="858" y="3545" font-size="17" fill="#333333" font-weight="400" text-anchor="start">fin.</text>
-<rect x="840" y="3574" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
-<text x="858" y="3604" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Abonos por WhatsApp</text>
-<text x="858" y="3630" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Las ventas ya se probaron. Los abonos y las ventas de varias prendas, todavía</text>
-<text x="858" y="3653" font-size="17" fill="#333333" font-weight="400" text-anchor="start">no.</text>
-<rect x="840" y="3682" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
-<text x="858" y="3712" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Fotos por WhatsApp</text>
-<text x="858" y="3738" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Muse pasa el texto del comprobante, no la imagen. La foto hay que subirla en</text>
-<text x="858" y="3761" font-size="17" fill="#333333" font-weight="400" text-anchor="start">el CRM.</text>
-<rect x="840" y="3790" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
-<text x="858" y="3820" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">App de iPhone</text>
-<text x="858" y="3846" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Enseña el catálogo pero no crea pedidos, y pone los precios en euros en vez</text>
-<text x="858" y="3869" font-size="17" fill="#333333" font-weight="400" text-anchor="start">de dólares.</text>
-<text x="1620" y="3340" font-size="24" fill="#525252" font-weight="800" text-anchor="start">Por limpiar o decidir</text>
-<rect x="1620" y="3358" width="740" height="71" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<text x="1638" y="3388" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Pantalla /clientes de la tienda</text>
-<text x="1638" y="3414" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Es el CRM viejo, repetido dentro de la tienda. Pide contraseña, pero sobra.</text>
-<rect x="1620" y="3443" width="740" height="94" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<text x="1638" y="3473" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Fotos y listas antiguas</text>
-<text x="1638" y="3499" font-size="17" fill="#333333" font-weight="400" text-anchor="start">157 imágenes en frontend/public/images y dos JSON en backend/data. Ya mandan</text>
-<text x="1638" y="3522" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Supabase y la base.</text>
-<rect x="1620" y="3551" width="740" height="71" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<text x="1638" y="3581" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Ajustes sin uso en Coolify</text>
-<text x="1638" y="3607" font-size="17" fill="#333333" font-weight="400" text-anchor="start">ADMIN_TOKEN, GROQ_API_KEY y CORS_ORIGINS: el código ya no los usa.</text>
-<rect x="1620" y="3636" width="740" height="94" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<text x="1638" y="3666" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Zelle y transferencia</text>
-<text x="1638" y="3692" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Existen en Ajustes, pero están apagados. Activos: Binance, efectivo, pago</text>
-<text x="1638" y="3715" font-size="17" fill="#333333" font-weight="400" text-anchor="start">móvil y PayPal.</text>
-<rect x="1620" y="3744" width="740" height="71" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
-<text x="1638" y="3774" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Diseño repetido</text>
-<text x="1638" y="3800" font-size="17" fill="#333333" font-weight="400" text-anchor="start">El CRM y la tienda comparten estilos copiados. No molesta, solo ocupa.</text></svg>
+<rect x="60" y="1326" width="1950" height="100" rx="8" fill="#fff" stroke="#b45309" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="76" y="1355" font-size="20" fill="#b45309" font-weight="700" text-anchor="start">Bot de clientas (falta conectarlo con Meta)</text>
+<text x="76" y="1376" font-size="14" fill="#555555" font-weight="400" text-anchor="start">Coolify, app Agentes. Carpeta: bot/</text>
+<text x="76" y="1402" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Contesta dudas en el número de la tienda con Gemini: lee precios y stock, no registra nada. Lo delicado se lo pasa a Marco, que responde desde /panel.</text>
+<rect x="0" y="1490" width="2440" height="64" fill="#0a0a0a"/>
+<text x="60" y="1532" font-size="28" fill="#fff" font-weight="700" text-anchor="start">2. La base de datos por dentro</text>
+<text x="2380" y="1531" font-size="18" fill="#dddddd" font-weight="400" text-anchor="end">Flecha = &quot;uno tiene varios&quot;. Línea de puntos = copia el dato, no lo enlaza</text>
+<text x="60" y="1594" font-size="20" fill="#15803d" font-weight="700" text-anchor="start">Catálogo</text>
+<text x="1200" y="1594" font-size="20" fill="#15803d" font-weight="700" text-anchor="start">Cuentas y ajustes de la tienda</text>
+<rect x="60" y="1612" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<path d="M60 1650 V1618 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V1650 Z" fill="#15803d"/>
+<text x="74" y="1638" font-size="18" fill="#fff" font-weight="700" text-anchor="start">productos</text>
+<text x="74" y="1674" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cada prenda.</text>
+<text x="74" y="1700" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">nombre, ref, marca, precio, precio de</text>
+<text x="74" y="1719" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">coste, foto principal, drop,</text>
+<text x="74" y="1738" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">disponible (sí/no)</text>
+<rect x="440" y="1612" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<path d="M440 1650 V1618 a6 6 0 0 1 6 -6 H754 a6 6 0 0 1 6 6 V1650 Z" fill="#15803d"/>
+<text x="454" y="1638" font-size="18" fill="#fff" font-weight="700" text-anchor="start">variantes</text>
+<text x="454" y="1674" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Los colores de cada prenda.</text>
+<text x="454" y="1700" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">color, foto del color</text>
+<rect x="820" y="1612" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<path d="M820 1650 V1618 a6 6 0 0 1 6 -6 H1134 a6 6 0 0 1 6 6 V1650 Z" fill="#15803d"/>
+<text x="834" y="1638" font-size="18" fill="#fff" font-weight="700" text-anchor="start">inventario</text>
+<text x="834" y="1674" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cuántas quedan de cada talla.</text>
+<text x="834" y="1700" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">talla, stock, disponible</text>
+<rect x="1200" y="1612" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<path d="M1200 1650 V1618 a6 6 0 0 1 6 -6 H1514 a6 6 0 0 1 6 6 V1650 Z" fill="#15803d"/>
+<text x="1214" y="1638" font-size="18" fill="#fff" font-weight="700" text-anchor="start">auth.users</text>
+<text x="1214" y="1674" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Clientas registradas en la tienda.</text>
+<text x="1214" y="1695" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">La maneja Supabase.</text>
+<text x="1214" y="1721" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">email, contraseña cifrada</text>
+<rect x="1580" y="1612" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<path d="M1580 1650 V1618 a6 6 0 0 1 6 -6 H1894 a6 6 0 0 1 6 6 V1650 Z" fill="#15803d"/>
+<text x="1594" y="1638" font-size="18" fill="#fff" font-weight="700" text-anchor="start">favorites</text>
+<text x="1594" y="1674" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Favoritos de cada clienta con</text>
+<text x="1594" y="1695" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cuenta (son su carrito).</text>
+<text x="1594" y="1721" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">clienta, prenda</text>
+<rect x="1960" y="1612" width="320" height="176" rx="6" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<path d="M1960 1650 V1618 a6 6 0 0 1 6 -6 H2274 a6 6 0 0 1 6 6 V1650 Z" fill="#15803d"/>
+<text x="1974" y="1638" font-size="18" fill="#fff" font-weight="700" text-anchor="start">configuracion_catalogo</text>
+<text x="1974" y="1674" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Los Ajustes de la tienda, en una</text>
+<text x="1974" y="1695" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">sola fila.</text>
+<text x="1974" y="1721" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">WhatsApp, métodos de pago, tasa</text>
+<text x="1974" y="1740" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">manual, filtros</text>
+<polyline points="380,1708 436,1708" fill="none" stroke="#15803d" stroke-width="2.4" marker-end="url(#g)"/>
+<polyline points="760,1708 816,1708" fill="none" stroke="#15803d" stroke-width="2.4" marker-end="url(#g)"/>
+<polyline points="1520,1708 1576,1708" fill="none" stroke="#15803d" stroke-width="2.4" marker-end="url(#g)"/>
+<text x="60" y="1846" font-size="20" fill="#0f766e" font-weight="700" text-anchor="start">Pedidos web</text>
+<text x="820" y="1846" font-size="20" fill="#0f766e" font-weight="700" text-anchor="start">Negocio (CRM)</text>
+<rect x="60" y="1890" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M60 1928 V1896 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V1928 Z" fill="#0f766e"/>
+<text x="74" y="1916" font-size="18" fill="#fff" font-weight="700" text-anchor="start">pedido_items</text>
+<text x="74" y="1952" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Prendas de cada pedido, con el</text>
+<text x="74" y="1973" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">precio de ese momento.</text>
+<text x="74" y="1999" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">prenda, color, talla, cantidad,</text>
+<text x="74" y="2018" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">precio</text>
+<rect x="440" y="1890" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M440 1928 V1896 a6 6 0 0 1 6 -6 H754 a6 6 0 0 1 6 6 V1928 Z" fill="#0f766e"/>
+<text x="454" y="1916" font-size="18" fill="#fff" font-weight="700" text-anchor="start">pedidos</text>
+<text x="454" y="1952" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Lo que pide una clienta en la web.</text>
+<text x="454" y="1973" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Aún no es una venta.</text>
+<text x="454" y="1999" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">número ANPC-XXXXXX, estado, nombre,</text>
+<text x="454" y="2018" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">teléfono, total</text>
+<rect x="820" y="1890" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M820 1928 V1896 a6 6 0 0 1 6 -6 H1134 a6 6 0 0 1 6 6 V1928 Z" fill="#0f766e"/>
+<text x="834" y="1916" font-size="18" fill="#fff" font-weight="700" text-anchor="start">clientes</text>
+<text x="834" y="1952" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Las clientas del CRM.</text>
+<text x="834" y="1978" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">nombre, teléfono, email, notas. Puede</text>
+<text x="834" y="1997" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">enlazar con su cuenta de la tienda</text>
+<rect x="1200" y="1890" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M1200 1928 V1896 a6 6 0 0 1 6 -6 H1514 a6 6 0 0 1 6 6 V1928 Z" fill="#0f766e"/>
+<text x="1214" y="1916" font-size="18" fill="#fff" font-weight="700" text-anchor="start">ventas</text>
+<text x="1214" y="1952" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cada compra. Es lo que cuenta en</text>
+<text x="1214" y="1973" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">los totales.</text>
+<text x="1214" y="1999" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">total, drop, activa o anulada, nota</text>
+<rect x="1580" y="1890" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M1580 1928 V1896 a6 6 0 0 1 6 -6 H1894 a6 6 0 0 1 6 6 V1928 Z" fill="#0f766e"/>
+<text x="1594" y="1916" font-size="18" fill="#fff" font-weight="700" text-anchor="start">venta_items</text>
+<text x="1594" y="1952" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Prendas de cada venta.</text>
+<text x="1594" y="1978" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">prenda, color, talla, cantidad,</text>
+<text x="1594" y="1997" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">precio cobrado</text>
+<rect x="1960" y="1890" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M1960 1928 V1896 a6 6 0 0 1 6 -6 H2274 a6 6 0 0 1 6 6 V1928 Z" fill="#0f766e"/>
+<text x="1974" y="1916" font-size="18" fill="#fff" font-weight="700" text-anchor="start">devoluciones</text>
+<text x="1974" y="1952" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Prendas devueltas. Vuelven al</text>
+<text x="1974" y="1973" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">stock y bajan el total.</text>
+<text x="1974" y="1999" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">prenda, importe, motivo</text>
+<rect x="60" y="2136" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M60 2174 V2142 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V2174 Z" fill="#0f766e"/>
+<text x="74" y="2162" font-size="18" fill="#fff" font-weight="700" text-anchor="start">pedido_pagos</text>
+<text x="74" y="2198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Pago que la clienta dice haber</text>
+<text x="74" y="2219" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">hecho.</text>
+<text x="74" y="2245" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">método, moneda, tasa, referencia,</text>
+<text x="74" y="2264" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">comprobante, verificado</text>
+<rect x="440" y="2136" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M440 2174 V2142 a6 6 0 0 1 6 -6 H754 a6 6 0 0 1 6 6 V2174 Z" fill="#0f766e"/>
+<text x="454" y="2162" font-size="18" fill="#fff" font-weight="700" text-anchor="start">pedido_emails</text>
+<text x="454" y="2198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Qué correos se enviaron.</text>
+<text x="454" y="2224" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">recibido, verificado, confirmado,</text>
+<text x="454" y="2243" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">cancelado</text>
+<rect x="820" y="2136" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M820 2174 V2142 a6 6 0 0 1 6 -6 H1134 a6 6 0 0 1 6 6 V2174 Z" fill="#0f766e"/>
+<text x="834" y="2162" font-size="18" fill="#fff" font-weight="700" text-anchor="start">comprobantes_cliente</text>
+<text x="834" y="2198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Fotos de pagos subidas desde el</text>
+<text x="834" y="2219" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">CRM.</text>
+<text x="834" y="2245" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">enlace al archivo privado</text>
+<rect x="1200" y="2136" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M1200 2174 V2142 a6 6 0 0 1 6 -6 H1514 a6 6 0 0 1 6 6 V2174 Z" fill="#0f766e"/>
+<text x="1214" y="2162" font-size="18" fill="#fff" font-weight="700" text-anchor="start">abonos</text>
+<text x="1214" y="2198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cada pago que hace una clienta.</text>
+<text x="1214" y="2224" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">monto, moneda, tasa, valor en USD,</text>
+<text x="1214" y="2243" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">método, drop</text>
+<rect x="1580" y="2136" width="320" height="176" rx="6" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+<path d="M1580 2174 V2142 a6 6 0 0 1 6 -6 H1894 a6 6 0 0 1 6 6 V2174 Z" fill="#0f766e"/>
+<text x="1594" y="2162" font-size="18" fill="#fff" font-weight="700" text-anchor="start">abono_asignaciones</text>
+<text x="1594" y="2198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Reparte cada abono entre las</text>
+<text x="1594" y="2219" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">compras que debe.</text>
+<text x="1594" y="2245" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">abono, venta, monto</text>
+<rect x="1960" y="2136" width="320" height="176" rx="6" fill="#eefaf8" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="6 5"/>
+<text x="1974" y="2166" font-size="18" fill="#0f766e" font-weight="700" text-anchor="start">¿Cuánto debe una clienta?</text>
+<text x="1974" y="2198" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Suma de sus ventas activas</text>
+<text x="1974" y="2220" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">menos la suma de sus abonos,</text>
+<text x="1974" y="2242" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">solo del drop activo.</text>
+<text x="1974" y="2264" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">No se guarda: se calcula</text>
+<text x="1974" y="2286" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cada vez.</text>
+<polyline points="440,1986 384,1986" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="1140,1986 1196,1986" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="1520,1986 1576,1986" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="760,1986 816,1986" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<text x="790.0" y="1960" font-size="13.5" fill="#0f766e" font-weight="600" text-anchor="middle">al con-</text>
+<text x="790.0" y="1976" font-size="13.5" fill="#0f766e" font-weight="600" text-anchor="middle">firmar</text>
+<polyline points="640,1890 640,1868 1270,1868 1270,1886" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<text x="1110" y="1862" font-size="14.5" fill="#0f766e" font-weight="600" text-anchor="middle">al confirmarlo crea la venta</text>
+<polyline points="1440,1890 1440,1868 2120,1868 2120,1886" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="520,2066 520,2100 220,2100 220,2132" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="640,2066 640,2132" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="900,2066 900,2132" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="1060,2066 1060,2100 1300,2100 1300,2132" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="1440,2066 1440,2100 1740,2100 1740,2132" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="1520,2232 1576,2232" fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#c)"/>
+<polyline points="340,1788 340,1886" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-dasharray="3 6" marker-end="url(#c)"/>
+<polyline points="360,1788 360,1814 1830,1814 1830,1886" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-dasharray="3 6" marker-end="url(#c)"/>
+<text x="380" y="1808" font-size="14.5" fill="#0f766e" font-weight="600" text-anchor="start">la venta y el pedido copian nombre, foto y precio: si cambias la prenda, el historial no cambia</text>
+<text x="60" y="2372" font-size="20" fill="#525252" font-weight="700" text-anchor="start">Sistema</text>
+<rect x="60" y="2390" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<path d="M60 2428 V2396 a6 6 0 0 1 6 -6 H374 a6 6 0 0 1 6 6 V2428 Z" fill="#525252"/>
+<text x="74" y="2416" font-size="18" fill="#fff" font-weight="700" text-anchor="start">admin_users</text>
+<text x="74" y="2452" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Quién puede entrar al CRM.</text>
+<text x="74" y="2478" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">usuario, contraseña cifrada (nadie</text>
+<text x="74" y="2497" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">puede leerla)</text>
+<rect x="440" y="2390" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<path d="M440 2428 V2396 a6 6 0 0 1 6 -6 H754 a6 6 0 0 1 6 6 V2428 Z" fill="#525252"/>
+<text x="454" y="2416" font-size="18" fill="#fff" font-weight="700" text-anchor="start">audit_log</text>
+<text x="454" y="2452" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">La caja negra: quién cambió qué y</text>
+<text x="454" y="2473" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cuándo. Se llena sola.</text>
+<text x="454" y="2499" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">tabla, antes, después</text>
+<rect x="820" y="2390" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<path d="M820 2428 V2396 a6 6 0 0 1 6 -6 H1134 a6 6 0 0 1 6 6 V2428 Z" fill="#525252"/>
+<text x="834" y="2416" font-size="18" fill="#fff" font-weight="700" text-anchor="start">historial_catalogo</text>
+<text x="834" y="2452" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Cambios de agotado y disponible</text>
+<text x="834" y="2473" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">hechos desde Admin.</text>
+<text x="834" y="2499" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">prenda, usuario, fecha</text>
+<rect x="1200" y="2390" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<path d="M1200 2428 V2396 a6 6 0 0 1 6 -6 H1514 a6 6 0 0 1 6 6 V2428 Z" fill="#525252"/>
+<text x="1214" y="2416" font-size="18" fill="#fff" font-weight="700" text-anchor="start">instagram_posts y _log</text>
+<text x="1214" y="2452" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Qué prendas ya se publicaron y</text>
+<text x="1214" y="2473" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cada intento.</text>
+<text x="1214" y="2499" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">enlace, resultado</text>
+<rect x="1580" y="2390" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<path d="M1580 2428 V2396 a6 6 0 0 1 6 -6 H1894 a6 6 0 0 1 6 6 V2428 Z" fill="#525252"/>
+<text x="1594" y="2416" font-size="18" fill="#fff" font-weight="700" text-anchor="start">instagram_cron y _runs</text>
+<text x="1594" y="2452" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">A qué horas publica solo y cada</text>
+<text x="1594" y="2473" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">disparo.</text>
+<text x="1594" y="2499" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">activo, horarios, cantidad</text>
+<rect x="1960" y="2390" width="320" height="176" rx="6" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<path d="M1960 2428 V2396 a6 6 0 0 1 6 -6 H2274 a6 6 0 0 1 6 6 V2428 Z" fill="#525252"/>
+<text x="1974" y="2416" font-size="18" fill="#fff" font-weight="700" text-anchor="start">instagram_token</text>
+<text x="1974" y="2452" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">Guarda la llave de Instagram</text>
+<text x="1974" y="2473" font-size="16" fill="#0a0a0a" font-weight="400" text-anchor="start">cuando se renueva. Hoy vacía.</text>
+<text x="1974" y="2499" font-size="14.5" fill="#555555" font-weight="400" text-anchor="start">llave, caducidad</text>
+<rect x="0" y="2616" width="2440" height="64" fill="#0a0a0a"/>
+<text x="60" y="2658" font-size="28" fill="#fff" font-weight="700" text-anchor="start">3. Qué pasa, paso a paso</text>
+<text x="2380" y="2657" font-size="18" fill="#dddddd" font-weight="400" text-anchor="end">Seis recorridos completos</text>
+<text x="60" y="2748" font-size="20" fill="#0a0a0a" font-weight="700" text-anchor="start">Compra en la web</text>
+<rect x="320" y="2708" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
+<text x="334" y="2740" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Clienta elige talla y da sus</text>
+<text x="334" y="2763" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">datos</text>
+<path d="M628 2746 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
+<rect x="666" y="2708" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
+<text x="680" y="2740" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Se crea el pedido. No aparta la</text>
+<text x="680" y="2763" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">prenda</text>
+<path d="M974 2746 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
+<rect x="1012" y="2708" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
+<text x="1026" y="2740" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Paga y declara el pago, con foto</text>
+<text x="1026" y="2763" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">si quiere</text>
+<path d="M1320 2746 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
+<rect x="1358" y="2708" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
+<text x="1372" y="2740" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Si es Binance, se comprueba solo</text>
+<path d="M1666 2746 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
+<rect x="1704" y="2708" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
+<text x="1718" y="2740" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Marco lo confirma en CRM &gt;</text>
+<text x="1718" y="2763" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Pedidos</text>
+<path d="M2012 2746 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#0a0a0a" stroke-width="2.4"/>
+<rect x="2050" y="2708" width="306" height="76" rx="8" fill="#fff" stroke="#0a0a0a" stroke-width="1.8"/>
+<text x="2064" y="2740" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Nace la venta, baja el stock y</text>
+<text x="2064" y="2763" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">sale el correo</text>
+<text x="60" y="2852" font-size="20" fill="#7e22ce" font-weight="700" text-anchor="start">Venta por WhatsApp</text>
+<rect x="320" y="2812" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
+<text x="334" y="2844" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Marco reenvía el mensaje a Muse</text>
+<path d="M628 2850 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
+<rect x="666" y="2812" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
+<text x="680" y="2844" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Muse deja la propuesta en el</text>
+<text x="680" y="2867" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">puente</text>
+<path d="M974 2850 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
+<rect x="1012" y="2812" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
+<text x="1026" y="2844" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El puente despierta a la rutina</text>
+<text x="1026" y="2867" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">de Claude</text>
+<path d="M1320 2850 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
+<rect x="1358" y="2812" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
+<text x="1372" y="2844" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">La pasarela revisa precio, stock</text>
+<text x="1372" y="2867" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">y repetidos</text>
+<path d="M1666 2850 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
+<rect x="1704" y="2812" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
+<text x="1718" y="2844" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Se guarda la venta o el abono en</text>
+<text x="1718" y="2867" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">el CRM</text>
+<path d="M2012 2850 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#7e22ce" stroke-width="2.4"/>
+<rect x="2050" y="2812" width="306" height="76" rx="8" fill="#fff" stroke="#7e22ce" stroke-width="1.8"/>
+<text x="2064" y="2844" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Si algo no cuadra queda</text>
+<text x="2064" y="2867" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">pendiente y avisa</text>
+<text x="60" y="2956" font-size="20" fill="#1d4ed8" font-weight="700" text-anchor="start">Marco entra al CRM</text>
+<rect x="320" y="2916" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
+<text x="334" y="2948" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Escribe la contraseña</text>
+<path d="M628 2954 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+<rect x="666" y="2916" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
+<text x="680" y="2948" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El backend la compara con</text>
+<text x="680" y="2971" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">admin_users</text>
+<path d="M974 2954 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+<rect x="1012" y="2916" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
+<text x="1026" y="2948" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Tras 8 fallos bloquea 10 minutos</text>
+<path d="M1320 2954 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+<rect x="1358" y="2916" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
+<text x="1372" y="2948" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Devuelve un pase firmado de 12 h</text>
+<path d="M1666 2954 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+<rect x="1704" y="2916" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
+<text x="1718" y="2948" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El navegador lo enseña en cada</text>
+<text x="1718" y="2971" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">petición</text>
+<path d="M2012 2954 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+<rect x="2050" y="2916" width="306" height="76" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
+<text x="2064" y="2948" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Caduca o cierras la pestaña:</text>
+<text x="2064" y="2971" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">otra vez</text>
+<text x="60" y="3060" font-size="20" fill="#15803d" font-weight="700" text-anchor="start">Cuenta de clienta</text>
+<rect x="320" y="3020" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="334" y="3052" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Se registra con email y</text>
+<text x="334" y="3075" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">contraseña</text>
+<path d="M628 3058 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="666" y="3020" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="680" y="3052" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Supabase guarda la cuenta</text>
+<path d="M974 3058 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="1012" y="3020" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="1026" y="3052" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Sus favoritos pasan del</text>
+<text x="1026" y="3075" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">navegador a la cuenta</text>
+<path d="M1320 3058 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="1358" y="3020" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="1372" y="3052" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Al comprar, el pedido queda a su</text>
+<text x="1372" y="3075" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">nombre</text>
+<path d="M1666 3058 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="1704" y="3020" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="1718" y="3052" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">En Mi cuenta ve sus pedidos</text>
+<path d="M2012 3058 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="2050" y="3020" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="2064" y="3052" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Sin cuenta: consulta con el</text>
+<text x="2064" y="3075" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">número de pedido</text>
+<text x="60" y="3164" font-size="20" fill="#15803d" font-weight="700" text-anchor="start">Foto de una prenda</text>
+<rect x="320" y="3124" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="334" y="3156" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Se sube en CRM &gt; Importar</text>
+<path d="M628 3162 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="666" y="3124" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="680" y="3156" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El backend la manda a</text>
+<text x="680" y="3179" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">catalog-images</text>
+<path d="M974 3162 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="1012" y="3124" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="1026" y="3156" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">En productos solo se guarda el</text>
+<text x="1026" y="3179" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">enlace</text>
+<path d="M1320 3162 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="1358" y="3124" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="1372" y="3156" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">La tienda la enseña desde</text>
+<text x="1372" y="3179" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Supabase</text>
+<path d="M1666 3162 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="1704" y="3124" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="1718" y="3156" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Para Instagram se recorta a 4:5</text>
+<path d="M2012 3162 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#15803d" stroke-width="2.4"/>
+<rect x="2050" y="3124" width="306" height="76" rx="8" fill="#fff" stroke="#15803d" stroke-width="1.8"/>
+<text x="2064" y="3156" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">El comprobante va aparte, en</text>
+<text x="2064" y="3179" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">privado</text>
+<text x="60" y="3268" font-size="20" fill="#555555" font-weight="700" text-anchor="start">Trabajar en tu PC</text>
+<rect x="320" y="3228" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
+<text x="334" y="3260" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">npm run dev arranca las tres</text>
+<text x="334" y="3283" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">partes</text>
+<path d="M628 3266 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
+<rect x="666" y="3228" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
+<text x="680" y="3260" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Backend 8010, tienda 5173, CRM</text>
+<text x="680" y="3283" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">5174</text>
+<path d="M974 3266 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
+<rect x="1012" y="3228" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
+<text x="1026" y="3260" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">En tu PC no hay base de datos</text>
+<text x="1026" y="3283" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">propia</text>
+<path d="M1320 3266 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
+<rect x="1358" y="3228" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
+<text x="1372" y="3260" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Usa la que diga el archivo .env</text>
+<path d="M1666 3266 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
+<rect x="1704" y="3228" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
+<text x="1718" y="3260" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Si es la real, lo que toques es</text>
+<text x="1718" y="3283" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">real</text>
+<path d="M2012 3266 h28 m-9 -7 l9 7 l-9 7" fill="none" stroke="#555555" stroke-width="2.4"/>
+<rect x="2050" y="3228" width="306" height="76" rx="8" fill="#fff" stroke="#555555" stroke-width="1.8"/>
+<text x="2064" y="3260" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">Subir a main publica tienda y</text>
+<text x="2064" y="3283" font-size="16.5" fill="#0a0a0a" font-weight="400" text-anchor="start">CRM</text>
+<rect x="0" y="3356" width="2440" height="64" fill="#0a0a0a"/>
+<text x="60" y="3398" font-size="28" fill="#fff" font-weight="700" text-anchor="start">4. Lo que está a medias o falta</text>
+<text x="2380" y="3397" font-size="18" fill="#dddddd" font-weight="400" text-anchor="end">De más a menos importante en cada columna</text>
+<text x="60" y="3460" font-size="24" fill="#b91c1c" font-weight="800" text-anchor="start">Falta</text>
+<rect x="60" y="3478" width="740" height="94" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="78" y="3508" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Copiar comprobantes</text>
+<text x="78" y="3534" font-size="17" fill="#333333" font-weight="400" text-anchor="start">La copia diaria trae datos, fotos y cuentas, pero no los archivos de</text>
+<text x="78" y="3557" font-size="17" fill="#333333" font-weight="400" text-anchor="start">comprobantes.</text>
+<rect x="60" y="3586" width="740" height="94" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="78" y="3616" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Recuperar contraseña</text>
+<text x="78" y="3642" font-size="17" fill="#333333" font-weight="400" text-anchor="start">La clienta que olvida su contraseña no puede cambiarla. Está el correo</text>
+<text x="78" y="3665" font-size="17" fill="#333333" font-weight="400" text-anchor="start">diseñado, falta la pantalla.</text>
+<rect x="60" y="3694" width="740" height="94" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="78" y="3724" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Apartar la prenda</text>
+<text x="78" y="3750" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Dos clientas pueden pedir la misma prenda única. Se la lleva la primera que</text>
+<text x="78" y="3773" font-size="17" fill="#333333" font-weight="400" text-anchor="start">confirmes.</text>
+<text x="840" y="3460" font-size="24" fill="#b45309" font-weight="800" text-anchor="start">A medias</text>
+<rect x="840" y="3478" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="858" y="3508" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Bot de clientas</text>
+<text x="858" y="3534" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Programado y probado sin WhatsApp. Faltan las claves de Meta y la primera</text>
+<text x="858" y="3557" font-size="17" fill="#333333" font-weight="400" text-anchor="start">prueba real.</text>
+<rect x="840" y="3586" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="858" y="3616" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Agotado se marca a mano</text>
+<text x="858" y="3642" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Al vender baja el stock, pero la tienda sigue mostrando la prenda hasta</text>
+<text x="858" y="3665" font-size="17" fill="#333333" font-weight="400" text-anchor="start">marcarla en Admin. Al anular, igual.</text>
+<rect x="840" y="3694" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="858" y="3724" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Pago por la web</text>
+<text x="858" y="3750" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Funciona, pero todavía no ha pasado ningún pedido real pagado de principio a</text>
+<text x="858" y="3773" font-size="17" fill="#333333" font-weight="400" text-anchor="start">fin.</text>
+<rect x="840" y="3802" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="858" y="3832" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Abonos por WhatsApp</text>
+<text x="858" y="3858" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Las ventas ya se probaron. Los abonos y las ventas de varias prendas, todavía</text>
+<text x="858" y="3881" font-size="17" fill="#333333" font-weight="400" text-anchor="start">no.</text>
+<rect x="840" y="3910" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="858" y="3940" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Fotos por WhatsApp</text>
+<text x="858" y="3966" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Muse pasa el texto del comprobante, no la imagen. La foto hay que subirla en</text>
+<text x="858" y="3989" font-size="17" fill="#333333" font-weight="400" text-anchor="start">el CRM.</text>
+<rect x="840" y="4018" width="740" height="94" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="858" y="4048" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">App de iPhone</text>
+<text x="858" y="4074" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Enseña el catálogo pero no crea pedidos, y pone los precios en euros en vez</text>
+<text x="858" y="4097" font-size="17" fill="#333333" font-weight="400" text-anchor="start">de dólares.</text>
+<text x="1620" y="3460" font-size="24" fill="#525252" font-weight="800" text-anchor="start">Por limpiar o decidir</text>
+<rect x="1620" y="3478" width="740" height="71" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<text x="1638" y="3508" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Pantalla /clientes de la tienda</text>
+<text x="1638" y="3534" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Es el CRM viejo, repetido dentro de la tienda. Pide contraseña, pero sobra.</text>
+<rect x="1620" y="3563" width="740" height="94" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<text x="1638" y="3593" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Fotos y listas antiguas</text>
+<text x="1638" y="3619" font-size="17" fill="#333333" font-weight="400" text-anchor="start">157 imágenes en frontend/public/images y dos JSON en backend/data. Ya mandan</text>
+<text x="1638" y="3642" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Supabase y la base.</text>
+<rect x="1620" y="3671" width="740" height="71" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<text x="1638" y="3701" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Ajustes sin uso en Coolify</text>
+<text x="1638" y="3727" font-size="17" fill="#333333" font-weight="400" text-anchor="start">ADMIN_TOKEN, GROQ_API_KEY y CORS_ORIGINS: el código ya no los usa.</text>
+<rect x="1620" y="3756" width="740" height="94" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<text x="1638" y="3786" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Zelle y transferencia</text>
+<text x="1638" y="3812" font-size="17" fill="#333333" font-weight="400" text-anchor="start">Existen en Ajustes, pero están apagados. Activos: Binance, efectivo, pago</text>
+<text x="1638" y="3835" font-size="17" fill="#333333" font-weight="400" text-anchor="start">móvil y PayPal.</text>
+<rect x="1620" y="3864" width="740" height="71" rx="8" fill="#fff" stroke="#525252" stroke-width="1.8"/>
+<text x="1638" y="3894" font-size="19" fill="#0a0a0a" font-weight="700" text-anchor="start">Diseño repetido</text>
+<text x="1638" y="3920" font-size="17" fill="#333333" font-weight="400" text-anchor="start">El CRM y la tienda comparten estilos copiados. No molesta, solo ocupa.</text></svg>

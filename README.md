@@ -7,7 +7,8 @@ Monorepo privado de la tienda. Contiene:
 - `backend/`: API FastAPI para catalogo, admin, CRM y Storage.
 - `bridge/`: puente MCP entre Muse (agente de WhatsApp) y la rutina de Claude. Ver "Automatizacion de ventas".
 - `agent_gateway/`: pasarela HTTPS estrecha por la que la rutina en la nube lee y escribe en el CRM.
-- `agentes/`: un solo servicio en Coolify que junta `bridge/` y `agent_gateway/` (Dockerfile y reparto por ruta: `/v1/*` pasarela, el resto puente). El codigo de cada uno sigue en su carpeta.
+- `bot/`: bot de WhatsApp que contesta dudas de clientas, con pagina para responder desde el movil. Ver `bot/README.md`.
+- `agentes/`: un solo servicio en Coolify que junta `bridge/`, `agent_gateway/` y `bot/` (Dockerfile y reparto por ruta: `/v1/*` pasarela, `/wa/*`, `/panel` y `/admin/*` bot, el resto puente). El codigo de cada uno sigue en su carpeta.
 - Las copias se hacen en el repo privado `anothershop-copias`.
 - `ios/`: cliente iOS en desarrollo.
 
@@ -139,9 +140,9 @@ Otras piezas relacionadas:
 - **Devoluciones**: `crm.devoluciones` (`backend/sql/019_devoluciones.sql`), endpoint `POST /ventas/{id}/items/{item_id}/devolucion` y boton "Devolver" en el CRM. Reponen stock y descuentan el total. Los agentes las registran con `POST /v1/correcciones/devolucion`, que llama a `crm.devolver_linea` (`backend/sql/021_*`): asi `ai_ops` sigue sin DELETE. Si la compra ya tiene abonos que repartir, se niega y se hace desde el panel.
 - **Copias de seguridad**: el repo privado de GitHub `anothershop-copias` hace una copia diaria (03:30 Venezuela) con GitHub Actions: `pg_dump` con el rol de solo lectura `backup_ro`, la restaura en una base temporal para comprobar que sirve, la cifra y la guarda por fecha sin borrar las anteriores. La clave para abrirlas esta en `privado/copias_clave_privada.pem` y no se sube a ningun sitio. Como restaurar: README de ese repo. Tambien copia las cuentas de clientas (cifradas) y las fotos de las prendas con su misma ruta del bucket (`fotos/`). Faltan los archivos de `crm-receipts`. Supabase esta en plan free (sin copias propias): estas son las unicas.
 
-Despliegue de `agentes/`: base directory `/`, Dockerfile `/agentes/Dockerfile`, puerto 8080, volumen en `/data`, y las variables de ambos (tokens del puente, `AGENT_GATEWAY_TOKEN`, `SUPABASE_DATABASE_URL` del rol `ai_ops`, `ROUTINE_FIRE_*`). Todos los dominios van en la misma app.
+Despliegue de `agentes/`: base directory `/`, Dockerfile `/agentes/Dockerfile`, puerto 8080, volumen en `/data`, y las variables de ambos (tokens del puente, `AGENT_GATEWAY_TOKEN`, `SUPABASE_DATABASE_URL` del rol `ai_ops`, `ROUTINE_FIRE_*`) y las del bot (`bot/README.md`). Todos los dominios van en la misma app.
 
-Pruebas: `cd agentes && python -m pytest tests -q`, `cd bridge && python -m pytest tests -q` y `cd agent_gateway && python -m pytest tests -q`.
+Pruebas: `cd agentes && python -m pytest tests -q`, `cd bridge && python -m pytest tests -q`, `cd agent_gateway && python -m pytest tests -q` y `cd bot && python -m pytest tests -q`.
 
 ## Tareas Pendientes
 

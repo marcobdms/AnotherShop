@@ -66,7 +66,7 @@ def seccion(y, titulo, sub):
 
 # ---------------------------------------------------------------- cabecera
 t(60, 72, "ANOTHER NPC SHOP: mapa del proyecto", 42, INK, 800)
-t(60, 108, "Quién usa qué, dónde vive cada pieza, qué guarda la base de datos y qué está a medias. Actualizado: 28/12/2026.", 20, GRIS)
+t(60, 108, "Quién usa qué, dónde vive cada pieza, qué guarda la base de datos y qué está a medias. Actualizado: 30/12/2026.", 20, GRIS)
 lx = 1560
 for c, s in ((INK, "Pantallas"), (AZUL, "Servidor (Coolify)"), (VERDE, "Supabase"), (MORADO, "Agentes de IA"), (NARANJA, "A medias")):
     out.append(f'<rect x="{lx}" y="56" width="18" height="18" rx="4" fill="{c}"/>')
@@ -139,7 +139,7 @@ arrow([(1500, Y + 635), (1736, Y + 635)], "consulta y avisa", AZUL, 1618, Y + 62
 
 # carril agentes
 Z = 1040
-rect(40, Z - 10, 1990, 292, "#fbf7ff", MORADO, 1.4, 10)
+rect(40, Z - 10, 1990, 412, "#fbf7ff", MORADO, 1.4, 10)
 t(60, Z + 20, "Ventas que llegan por WhatsApp (automático)", 19, MORADO, 700)
 box(60, Z + 40, 260, 220, "Marco en WhatsApp", ["Revisa la venta o el pago y se lo reenvía a Muse. Lo que manda ya está aprobado."])
 box(430, Z + 40, 290, 220, "Muse", ["IA de Meta. Propone ventas, abonos y correcciones de stock, talla o devoluciones. Envía y termina.", "No ve la base de datos."], MORADO, "WhatsApp")
@@ -154,8 +154,12 @@ t(1860, Z - 38, "guarda la venta o el abono", 14.5, AZUL, 600)
 arrow([(2340, Z + 150), (2404, Z + 150), (2404, Y + 300), (2326, Y + 300)], "", AZUL)
 t(2396, Z + 60, "lee", 14.5, AZUL, 600, "end")
 
+box(60, Z + 286, 1950, 100, "Bot de clientas (falta conectarlo con Meta)", [
+    "Contesta dudas en el número de la tienda con Gemini: lee precios y stock, no registra nada. Lo delicado se lo pasa a Marco, que responde desde /panel."],
+    NARANJA, "Coolify, app Agentes. Carpeta: bot/", "8 6")
+
 # ---------------------------------------------------------------- 2. base de datos
-B = 1370
+B = 1490
 seccion(B, "2. La base de datos por dentro", "Flecha = \"uno tiene varios\". Línea de puntos = copia el dato, no lo enlaza")
 CW, CH = 320, 176
 X = [60, 440, 820, 1200, 1580, 1960]
@@ -280,6 +284,7 @@ cols = [
         ("Apartar la prenda", "Dos clientas pueden pedir la misma prenda única. Se la lleva la primera que confirmes."),
     ]),
     ("A medias", NARANJA, [
+        ("Bot de clientas", "Programado y probado sin WhatsApp. Faltan las claves de Meta y la primera prueba real."),
         ("Agotado se marca a mano", "Al vender baja el stock, pero la tienda sigue mostrando la prenda hasta marcarla en Admin. Al anular, igual."),
         ("Pago por la web", "Funciona, pero todavía no ha pasado ningún pedido real pagado de principio a fin."),
         ("Abonos por WhatsApp", "Las ventas ya se probaron. Los abonos y las ventas de varias prendas, todavía no."),

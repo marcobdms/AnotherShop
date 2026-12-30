@@ -1,6 +1,7 @@
 """Webhook de WhatsApp Cloud API y rutas de administracion del bot."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -14,17 +15,20 @@ from typing import Any, Callable
 
 import httpx
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
-from app.almacen import Almacen
-from app.cerebro import MENSAJE_ESPERA, Cerebro
-from app.tienda import Tienda
+from .almacen import Almacen
+from .cerebro import MENSAJE_ESPERA, Cerebro
+from .tienda import Tienda
 
 log = logging.getLogger("bot")
 GRAPH = "https://graph.facebook.com/v23.0"
 VENTANA = 24 * 3600
 LIBERAR = float(os.getenv("BOT_LIBERAR_HORAS", "12")) * 3600  # si nadie la libera, el bot vuelve a atender
+# Se espera a que la clienta termine de escribir: varios mensajes seguidos son una sola respuesta.
+ESPERA = float(os.getenv("BOT_ESPERA_SEGUNDOS", "5"))
 CON_ARCHIVO = {"image", "document", "audio", "video", "sticker"}
 # Lo manda una desconocida: solo se entregan tipos que el navegador no ejecuta.
 TIPOS_SEGUROS = {"image/jpeg", "image/png", "image/webp", "application/pdf", "audio/ogg", "audio/mpeg",
@@ -125,18 +129,27 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
             # Varios mensajes seguidos se contestan una sola vez, con el ultimo.
             if almacen.hay_mas_nuevo(telefono, id_):
                 return
-            if tipo != "text":
-                pasar(telefono, f"envio un archivo ({tipo})")
+            adjunto = tipo if tipo != "text" else almacen.adjunto_sin_contestar(telefono)
+            if adjunto:
+                pasar(telefono, f"envio un archivo ({adjunto})")
                 return
             resultado = cerebro.responder(almacen.historial(telefono))
             almacen.consultada(resultado.consultadas)
-            # Mientras se redactaba pudo entrar una persona o pausarse el bot.
-            if almacen.pausado() or almacen.conversacion(telefono)["esperando"]:
+            # Mientras se redactaba pudo entrar una persona, pausarse el bot o llegar otro
+            # mensaje (entonces contesta el turno de ese, con todo junto).
+            if (almacen.pausado() or almacen.conversacion(telefono)["esperando"]
+                    or almacen.hay_mas_nuevo(telefono, id_)):
                 return
             if resultado.escalar:
                 pasar(telefono, resultado.escalar, resultado.texto)
             elif not mandar(telefono, "bot", resultado.texto):
                 almacen.esperar(telefono, "no se pudo enviar la respuesta")
+
+    async def atender_cuando_termine(telefono: str, id_: int, tipo: str) -> None:
+        await asyncio.sleep(ESPERA)
+        # Si ya escribio otra cosa, se encarga la tarea de ese mensaje (y la cuenta vuelve a empezar).
+        if not almacen.hay_mas_nuevo(telefono, id_):
+            await run_in_threadpool(atender, telefono, id_, tipo)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -157,6 +170,7 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
                 cuerpo, request.headers.get("x-hub-signature-256", ""), os.getenv("WA_APP_SECRET", "")):
             raise HTTPException(401, "firma no valida")
         permitidos = {n.strip() for n in os.getenv("WA_SOLO_NUMEROS", "").split(",") if n.strip()}
+        nuevos: dict[str, tuple[int, str]] = {}  # el ultimo mensaje de cada telefono
         for entrada in json.loads(cuerpo).get("entry", []):
             for cambio in entrada.get("changes", []):
                 valor = cambio.get("value", {})
@@ -178,7 +192,9 @@ def crear_app(almacen: Almacen, cerebro: Cerebro, enviar: Callable[[str, str], N
                     id_ = almacen.entrada(str(m.get("id")), telefono, nombres.get(telefono, ""), texto[:2000],
                                           media_id)
                     if id_:
-                        tareas.add_task(atender, telefono, id_, tipo)
+                        nuevos[telefono] = (id_, tipo)
+        for telefono, (id_, tipo) in nuevos.items():
+            tareas.add_task(atender_cuando_termine, telefono, id_, tipo)
         return {"ok": True}
 
     # ------------------------------------------------------------ administracion

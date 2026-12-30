@@ -142,6 +142,7 @@ def web(tmp_path, monkeypatch):
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("WA_SOLO_NUMEROS", raising=False)
     monkeypatch.delenv("WA_AVISAR_A", raising=False)
+    monkeypatch.setattr("app.main.ESPERA", 0)
     enviados, resultado = [], [Resultado("Hola!", "", ["Vestido satinado"])]
     cerebro = N(responder=lambda h: resultado[0])
     app = crear_app(Almacen(str(tmp_path / "b.db")), cerebro, lambda t, x: enviados.append((t, x)))
@@ -250,6 +251,7 @@ def test_panel_muestra_archivos(tmp_path, monkeypatch, mime, entregado):
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("WA_SOLO_NUMEROS", raising=False)
     monkeypatch.delenv("WA_AVISAR_A", raising=False)
+    monkeypatch.setattr("app.main.ESPERA", 0)
     app = crear_app(Almacen(str(tmp_path / "b.db")), N(), lambda t, x: None, lambda i: (b"datos", mime))
     cliente = TestClient(app)
     foto(cliente, mime)
@@ -270,3 +272,40 @@ def test_si_respondes_tu_el_bot_no_habla_encima(web):
     cliente.post("/admin/responder", headers=auth(ADMIN), json={"telefono": "584140000000", "texto": "soy yo"})
     llega(cliente, "w2")
     assert [t for _, t in enviados] == ["Hola!", "soy yo"]
+
+
+def rafaga(cliente, *mensajes):
+    cuerpo = json.dumps({"entry": [{"changes": [{"value": {
+        "metadata": {"phone_number_id": "99"},
+        "messages": [{"id": f"r{i}", "from": "584140000000", "type": t, "text": {"body": x}}
+                     for i, (t, x) in enumerate(mensajes)]}}]}]}).encode()
+    firma = "sha256=" + hmac.new(b"secreto", cuerpo, hashlib.sha256).hexdigest()
+    return cliente.post("/wa/webhook", content=cuerpo, headers={"x-hub-signature-256": firma})
+
+
+def test_varios_mensajes_seguidos_una_sola_respuesta(web):
+    cliente, enviados, _ = web
+    rafaga(cliente, ("text", "hola"), ("text", "tienen camisas?"), ("text", "en M"))
+    assert [t for _, t in enviados] == ["Hola!"]
+
+
+def test_una_foto_en_la_rafaga_no_se_pierde(web):
+    cliente, enviados, _ = web
+    rafaga(cliente, ("image", ""), ("text", "ahi va"))
+    assert [t for _, t in enviados] == [MENSAJE_ESPERA]
+
+
+def test_si_llega_otro_mientras_redacta_no_manda_la_respuesta_vieja(tmp_path, monkeypatch):
+    for k, v in {"WA_APP_SECRET": "secreto", "WA_PHONE_NUMBER_ID": "99"}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("WA_SOLO_NUMEROS", raising=False)
+    monkeypatch.setattr("app.main.ESPERA", 0)
+    almacen, enviados = Almacen(str(tmp_path / "b.db")), []
+
+    def responder(historial):
+        almacen.entrada("otro", "584140000000", "", "y en talla S?")
+        return Resultado("respuesta vieja")
+
+    cliente = TestClient(crear_app(almacen, N(responder=responder), lambda t, x: enviados.append(x)))
+    llega(cliente)
+    assert enviados == []

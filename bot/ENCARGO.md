@@ -1,5 +1,7 @@
 # Encargo para el agente de casa
 
+> Obsoleto (30/12/2026): el bot ya esta en `main` y va dentro de la app "AnotherShop Agentes". Ver `README.md`.
+
 El bot de clientas **ya esta programado** en esta carpeta. No lo reescribas: pruebalo y despliegalo.
 Lee antes `README.md` (el de esta carpeta) y el `CLAUDE.md` del repositorio.
 

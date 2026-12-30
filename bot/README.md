@@ -22,8 +22,9 @@ TIENDA_API_URL=https://<backend> GEMINI_API_KEY=... BOT_FICHA=ficha.md python si
 
 ## Despliegue en Coolify
 
-App nueva (aparte de "AnotherShop Agentes"): base directory `/bot`, Dockerfile, puerto 8080,
-volumen en `/data` (registro de conversaciones y `ficha.md`), dominio con HTTPS.
+Va dentro de la app "AnotherShop Agentes" (ver `agentes/`): se publica al desplegarla. Usa su volumen
+`/data` para el registro de conversaciones (`bot.db`) y la ficha (`ficha.md`, como archivo en Coolify,
+porque no esta en el repositorio). Si el bot no arranca, el puente y la pasarela siguen funcionando.
 
 | Variable | Para que |
 |---|---|
@@ -38,6 +39,7 @@ volumen en `/data` (registro de conversaciones y `ficha.md`), dominio con HTTPS.
 | `BOT_REPORT_TOKEN` | Opcional, 24 o mas. Solo `/admin/resumen` |
 | `TASA_USDT_BS` | Opcional: fija la tasa USDT a mano |
 | `BOT_LIBERAR_HORAS` | Por defecto 12: horas sin respuesta tras las que el bot vuelve a atender una conversacion pasada a una persona |
+| `BOT_ESPERA_SEGUNDOS` | Por defecto 5: se espera a que la clienta deje de escribir y se contesta todo junto |
 | `BOT_MODELO` | Con Gemini: `gemini-3.5-flash-lite` (si falla, `gemini-3.1-flash-lite`). Con Claude: `claude-haiku-5-5` |
 | `BOT_ESFUERZO` | Solo Claude. Por defecto `medium` |
 

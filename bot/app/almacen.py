@@ -1,6 +1,7 @@
 """Registro local de conversaciones (SQLite). Contiene telefonos y textos: privado."""
 from __future__ import annotations
 
+import re
 import sqlite3
 import threading
 import time
@@ -18,6 +19,10 @@ create table if not exists conversaciones (
 create table if not exists consultas (nombre text not null, creado real not null);
 create table if not exists ajustes (clave text primary key, valor text not null);
 """
+
+
+# Asi se guarda lo que no es texto: "[tipo] pie de foto".
+ADJUNTO = re.compile(r"^\[(image|document|audio|video|sticker|location|contacts|order|unsupported)\]")
 
 
 class Almacen:
@@ -55,6 +60,18 @@ class Almacen:
     def hay_mas_nuevo(self, telefono: str, id_: int) -> bool:
         return bool(self._filas("select 1 from mensajes where telefono=? and autor='clienta' and id>? limit 1",
                                 telefono, id_))
+
+    def adjunto_sin_contestar(self, telefono: str, segundos: float = 300) -> str:
+        """Tipo del ultimo archivo de la rafaga que aun no tiene respuesta, o vacio."""
+        filas = self._filas(
+            "select texto from mensajes where telefono=? and autor='clienta' and creado>=? and id > "
+            "coalesce((select max(id) from mensajes where telefono=? and autor<>'clienta'), 0) order by id desc",
+            telefono, time.time() - segundos, telefono)
+        for fila in filas:
+            tipo = ADJUNTO.match(fila["texto"])
+            if tipo:
+                return tipo.group(1)
+        return ""
 
     def historial(self, telefono: str, limite: int = 12) -> list[dict[str, str]]:
         filas = self._filas("select autor, texto from mensajes where telefono=? order by id desc limit ?",

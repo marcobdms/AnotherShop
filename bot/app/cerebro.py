@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.tienda import Tienda, TiendaError
+from .tienda import Tienda, TiendaError
 
 log = logging.getLogger(__name__)
 
@@ -150,7 +150,7 @@ class Cerebro:
         self.tienda = tienda
         self.ficha = ficha
         if cliente is None and os.getenv("GEMINI_API_KEY"):
-            from app.gemini import ClienteGemini
+            from .gemini import ClienteGemini
 
             cliente = ClienteGemini(os.environ["GEMINI_API_KEY"])
         elif cliente is None:
