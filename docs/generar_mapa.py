@@ -66,7 +66,7 @@ def seccion(y, titulo, sub):
 
 # ---------------------------------------------------------------- cabecera
 t(60, 72, "ANOTHER NPC SHOP: mapa del proyecto", 42, INK, 800)
-t(60, 108, "Quién usa qué, dónde vive cada pieza, qué guarda la base de datos y qué está a medias. Actualizado: 30/12/2026.", 20, GRIS)
+t(60, 108, "Quién usa qué, dónde vive cada pieza, qué guarda la base de datos y qué está a medias. Actualizado: 31/12/2026.", 20, GRIS)
 lx = 1560
 for c, s in ((INK, "Pantallas"), (AZUL, "Servidor (Coolify)"), (VERDE, "Supabase"), (MORADO, "Agentes de IA"), (NARANJA, "A medias")):
     out.append(f'<rect x="{lx}" y="56" width="18" height="18" rx="4" fill="{c}"/>')
@@ -142,7 +142,7 @@ Z = 1040
 rect(40, Z - 10, 1990, 412, "#fbf7ff", MORADO, 1.4, 10)
 t(60, Z + 20, "Ventas que llegan por WhatsApp (automático)", 19, MORADO, 700)
 box(60, Z + 40, 260, 220, "Marco en WhatsApp", ["Revisa la venta o el pago y se lo reenvía a Muse. Lo que manda ya está aprobado."])
-box(430, Z + 40, 290, 220, "Muse", ["IA de Meta. Propone ventas, abonos y correcciones de stock, talla o devoluciones. Envía y termina.", "No ve la base de datos."], MORADO, "WhatsApp")
+box(430, Z + 40, 290, 220, "Muse", ["IA de Meta. Propone ventas, abonos y correcciones de stock, talla o devoluciones. Consulta stock y quién espera en el chat.", "No ve la base de datos."], MORADO, "WhatsApp")
 box(830, Z + 40, 320, 220, "Puente", ["Buzón de propuestas. Tiene su propia base pequeña (SQLite).", "También contesta a Muse cuánto se vendió y quién debe."], AZUL, "Coolify, app Agentes. Carpeta: bridge/")
 box(1260, Z + 40, 310, 220, "Rutina de Claude", ["Se despierta sola, lee cada propuesta, busca la prenda y la clienta y decide: registrar o dejar pendiente."], MORADO, "claude.ai (nube)")
 box(1680, Z + 40, 330, 220, "Pasarela", ["Única puerta de la IA al CRM. Frena precios raros, ventas repetidas y referencias ya usadas. No puede borrar."], AZUL, "Coolify, app Agentes. agent_gateway/")
@@ -154,8 +154,8 @@ t(1860, Z - 38, "guarda la venta o el abono", 14.5, AZUL, 600)
 arrow([(2340, Z + 150), (2404, Z + 150), (2404, Y + 300), (2326, Y + 300)], "", AZUL)
 t(2396, Z + 60, "lee", 14.5, AZUL, 600, "end")
 
-box(60, Z + 286, 1950, 100, "Bot de clientas (falta conectarlo con Meta)", [
-    "Contesta dudas en el número de la tienda con Gemini: lee precios y stock, no registra nada. Lo delicado se lo pasa a Marco, que responde desde /panel."],
+box(60, Z + 286, 1950, 100, "Bot de clientas (conectado a Meta; falta una clave que no caduque)", [
+    "Contesta dudas y manda fotos en el número de la tienda con Gemini: lee precios y stock, no registra nada. Lo delicado se lo pasa a Marco, que responde desde /panel o desde WhatsApp Business."],
     NARANJA, "Coolify, app Agentes. Carpeta: bot/", "8 6")
 
 # ---------------------------------------------------------------- 2. base de datos
@@ -260,7 +260,7 @@ flujos = [
     ("Marco entra al CRM", AZUL, ["Escribe la contraseña", "El backend la compara con admin_users", "Tras 8 fallos bloquea 10 minutos", "Devuelve un pase firmado de 12 h", "El navegador lo enseña en cada petición", "Caduca o cierras la pestaña: otra vez"]),
     ("Cuenta de clienta", VERDE, ["Se registra con email y contraseña", "Supabase guarda la cuenta", "Sus favoritos pasan del navegador a la cuenta", "Al comprar, el pedido queda a su nombre", "En Mi cuenta ve sus pedidos", "Sin cuenta: consulta con el número de pedido"]),
     ("Foto de una prenda", VERDE, ["Se sube en CRM > Importar", "El backend la manda a catalog-images", "En productos solo se guarda el enlace", "La tienda la enseña desde Supabase", "Para Instagram se recorta a 4:5", "El comprobante va aparte, en privado"]),
-    ("Trabajar en tu PC", GRIS, ["npm run dev arranca las tres partes", "Backend 8010, tienda 5173, CRM 5174", "En tu PC no hay base de datos propia", "Usa la que diga el archivo .env", "Si es la real, lo que toques es real", "Subir a main publica tienda y CRM"]),
+    ("Trabajar en tu PC", GRIS, ["npm run dev arranca las tres partes", "Backend 8010, tienda 5173, CRM 5174", "En tu PC no hay base de datos propia", "Usa la que diga el archivo .env", "Hoy es la real: lo que toques es real", "Subir a main publica tienda y CRM"]),
 ]
 fy = F + 92
 for nombre, c, pasos in flujos:
@@ -284,10 +284,10 @@ cols = [
         ("Apartar la prenda", "Dos clientas pueden pedir la misma prenda única. Se la lleva la primera que confirmes."),
     ]),
     ("A medias", NARANJA, [
-        ("Bot de clientas", "Programado y probado sin WhatsApp. Faltan las claves de Meta y la primera prueba real."),
+        ("Clave de WhatsApp", "La clave temporal caducó el 30/12 y el bot no contesta. Falta una permanente y redesplegar Agentes."),
+        ("Drop 3", "Se carga oculto en la tienda. Faltan precios y lanzarlo. El drop activo sigue siendo el 2."),
         ("Agotado se marca a mano", "Al vender baja el stock, pero la tienda sigue mostrando la prenda hasta marcarla en Admin. Al anular, igual."),
         ("Pago por la web", "Funciona, pero todavía no ha pasado ningún pedido real pagado de principio a fin."),
-        ("Abonos por WhatsApp", "Las ventas ya se probaron. Los abonos y las ventas de varias prendas, todavía no."),
         ("Fotos por WhatsApp", "Muse pasa el texto del comprobante, no la imagen. La foto hay que subirla en el CRM."),
         ("App de iPhone", "Enseña el catálogo pero no crea pedidos, y pone los precios en euros en vez de dólares."),
     ]),

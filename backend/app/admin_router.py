@@ -111,6 +111,8 @@ class ProductoSyncItem(BaseModel):
     imagen: str = ""
     imagenes: list[str] = []
     disponible: bool = True
+    # "Activo" en Importar: si se ve en la tienda. None = no tocar.
+    publicado: Optional[bool] = None
     drop: str = "Drop 1"
     marca: str = ""
     variantes: list[VarianteSyncItem] = []

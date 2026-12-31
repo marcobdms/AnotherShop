@@ -51,3 +51,17 @@ def test_cada_color_conserva_su_id():
     ]
     assert filas[0][0]["variante_id"] == "id-de-siempre"
     assert filas[1][0]["variante_id"] != "id-de-siempre"
+
+
+def test_sin_id_no_se_apropia_de_una_ficha_de_otro_drop():
+    disponibles = {"410": {"ref": "R1", "nombre": "Camisa", "drop": "Drop 2"}}
+    nueva = {"ref": "R1", "nombre": "Camisa", "drop": "Drop 3"}
+    assert repo._pick_existing_product(nueva, disponibles, {}) is None
+    assert repo._pick_existing_product({**nueva, "drop": "Drop 2"}, disponibles, {}) == "410"
+
+
+
+def test_lo_apagado_no_sale_en_la_tienda():
+    from app.main import _visibles
+    prendas = [{"id": "1", "publicado": False}, {"id": "2", "publicado": True, "disponible": False}]
+    assert [p["id"] for p in _visibles(prendas)] == ["2"]

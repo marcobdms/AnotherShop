@@ -175,6 +175,7 @@ def _rows_without_inventory(
             productos.c.precio,
             productos.c.imagen_principal,
             productos.c.disponible,
+            productos.c.publicado,
             variantes.c.id.label("variante_id"),
             variantes.c.color,
             variantes.c.color_hex,
@@ -212,6 +213,7 @@ def _resolve_line(connection: Connection, item: dict[str, Any], strict: bool = T
             productos.c.precio,
             productos.c.imagen_principal,
             productos.c.disponible,
+            productos.c.publicado,
             variantes.c.id.label("variante_id"),
             variantes.c.color,
             variantes.c.color_hex,
@@ -245,7 +247,8 @@ def _resolve_line(connection: Connection, item: dict[str, Any], strict: bool = T
         raise ValueError("Elige el color de la prenda")
 
     row = rows[0]
-    if not row.disponible:
+    # Lo oculto en la tienda tampoco se puede pedir.
+    if not row.disponible or row.publicado is False:
         raise ValueError(f"{row.nombre} ya no esta disponible")
     if strict and int(row.stock or 0) < quantity:
         raise ValueError(f"Solo quedan {int(row.stock or 0)} de {row.nombre} en talla {row.talla}")

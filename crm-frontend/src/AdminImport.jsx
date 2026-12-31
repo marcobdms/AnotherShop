@@ -123,12 +123,19 @@ function makeRow(overrides = {}) {
     imagen2: '',
     _imgPreview: null,   // URL local (blob) para preview de drag-drop
     _imgPreview2: null,
-    disponible: true,
+    publicado: true,      // "Activo": se ve en la tienda
     marca: '',
     _marcaManual: false,
     ...overrides,
   }
 }
+
+// Drop + nombre + color: las filas nuevas se suman a la ficha que coincida.
+const claveBase = r => [
+  r._drop || 'Drop 1',
+  r.nombre.trim().toLowerCase(),
+  (r.color.trim() || 'Único').toLowerCase(),
+].join(':::')
 
 // ── Estilos ───────────────────────────────────────────────────────────────────
 const css = `
@@ -782,7 +789,7 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
               genero: p.genero,
               imagen: p.imagen || (p.imagenes && p.imagenes[0]) || '',
               imagen2: (p.imagenes && p.imagenes[1]) || '',
-              disponible: p.disponible !== false,
+              publicado: p.publicado !== false,
               _drop: pDrop,
               marca: pMarca,
               _marcaManual: pMarcaManual,
@@ -809,7 +816,7 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
                   genero: p.genero,
                   imagen: p.imagen || (p.imagenes && p.imagenes[0]) || '',
                   imagen2: (p.imagenes && p.imagenes[1]) || '',
-                  disponible: p.disponible !== false,
+                  publicado: p.publicado !== false,
                   _drop: pDrop,
                   marca: pMarca,
                   _marcaManual: pMarcaManual,
@@ -831,7 +838,7 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
                     genero: p.genero,
                     imagen: p.imagen || (p.imagenes && p.imagenes[0]) || '',
                     imagen2: (p.imagenes && p.imagenes[1]) || '',
-                    disponible: p.disponible !== false,
+                    publicado: p.publicado !== false,
                     _drop: pDrop,
                     marca: pMarca,
                     _marcaManual: pMarcaManual,
@@ -882,6 +889,17 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
     }))
   }, [])
 
+  // "Activo" es de la ficha entera: se cambia en todas sus filas (tallas).
+  const setPublicado = useCallback((row, publicado) => {
+    setIsImported(false)
+    setHasChanges(true)
+    setRows(prev => prev.map(r => {
+      const misma = r._id === row._id || (claveBase(r) === claveBase(row)
+        && (!r._productId || !row._productId || r._productId === row._productId))
+      return misma ? { ...r, publicado } : r
+    }))
+  }, [])
+
   // Modo "Auto" del selector de color: lee la foto de la fila y elige el preset más cercano.
   const handleAutoColor = useCallback(async (row) => {
     const src = row._imgPreview || row.imagen
@@ -914,7 +932,8 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
     setRows(prev => {
       // Heredar ref/nombre/genero/precio de la última fila visible si no se pasa template
       const lastVisible = [...prev].reverse().find(r => r._drop === selectedDrop)
-      const last = lastVisible || prev[prev.length - 1]
+      // Un drop vacio empieza en blanco: no hereda datos de otro drop.
+      const last = lastVisible
       const resolvedRef   = template.ref   ?? last?.ref   ?? ''
       const resolvedNombre = template.nombre ?? last?.nombre ?? ''
       const inheritedMarca = template.marca ?? last?.marca ?? ''
@@ -940,6 +959,30 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
     setIsImported(false)
     setHasChanges(true)
     setRows(prev => prev.filter(r => r._drop !== selectedDrop))
+  }
+
+  // Descarga un backup completo, compatible con "Pegar JSON".
+  const descargarBackup = async () => {
+    try {
+      const data = await adminExportFull()
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const fecha = new Date().toISOString().slice(0, 10)
+      a.download = `anothershop-backup-${fecha}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      alert('Error al exportar: ' + e.message)
+    }
+  }
+
+  const opciones = {
+    pegar: () => setShowPaste(true),
+    backup: descargarBackup,
+    ver: () => setShowJson(v => !v),
+    limpiar: clearAll,
   }
 
   // ── JSON → Rows ──────────────────────────────────────────────────────────────
@@ -970,7 +1013,7 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
       const genero = prod.genero || 'mujer'
       const imagen = prod.imagen || (Array.isArray(prod.imagenes) && prod.imagenes[0]) || ''
       const imagen2 = (Array.isArray(prod.imagenes) && prod.imagenes[1]) || ''
-      const disponible = prod.disponible !== false
+      const publicado = prod.publicado !== false
       const marcaManual = normalizeMarca(prod.marca)
       const marca = marcaManual || autodetectMarca(ref, nombre) || ''
       const margen = precio_coste && precio_venta
@@ -981,7 +1024,7 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
 
       if (variantes.length === 0) {
         // Sin variantes — una fila base sin color
-        newRows.push(makeRow({ ref, nombre, precio_coste, precio_venta, margen, genero, imagen, imagen2, disponible, marca, _marcaManual: Boolean(marcaManual), color: '', hex: '#000000', stock: 0 }))
+        newRows.push(makeRow({ ref, nombre, precio_coste, precio_venta, margen, genero, imagen, imagen2, publicado, marca, _marcaManual: Boolean(marcaManual), color: '', hex: '#000000', stock: 0 }))
       } else {
         for (const v of variantes) {
           const color = String(v.color || '').trim()
@@ -989,10 +1032,10 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
           const tallas = v.tallas || {}
           const tallasKeys = Object.keys(tallas)
           if (tallasKeys.length === 0) {
-            newRows.push(makeRow({ ref, nombre, precio_coste, precio_venta, margen, genero, imagen, imagen2, disponible, marca, _marcaManual: Boolean(marcaManual), color, hex, stock: 0 }))
+            newRows.push(makeRow({ ref, nombre, precio_coste, precio_venta, margen, genero, imagen, imagen2, publicado, marca, _marcaManual: Boolean(marcaManual), color, hex, stock: 0 }))
           } else {
             for (const [talla, stock] of Object.entries(tallas)) {
-              newRows.push(makeRow({ ref, nombre, precio_coste, precio_venta, margen, genero, imagen, imagen2, disponible, marca, _marcaManual: Boolean(marcaManual), color, hex, talla, stock: stock || 0 }))
+              newRows.push(makeRow({ ref, nombre, precio_coste, precio_venta, margen, genero, imagen, imagen2, publicado, marca, _marcaManual: Boolean(marcaManual), color, hex, talla, stock: stock || 0 }))
             }
           }
         }
@@ -1054,17 +1097,25 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
       }
     })
 
-    // SEGUNDA PASADA: agrupar por (nombre + color)
-    // Clave compuesta: mismo nombre + mismo color → mismo producto (misma entrada)
-    // mismo nombre + diferente color → producto diferente (entrada distinta)
+    // SEGUNDA PASADA: agrupar las filas en productos.
+    // Las filas ya guardadas se agrupan además por su id: dos fichas distintas
+    // con el mismo nombre y color no se juntan. Las filas nuevas se suman a la
+    // ficha de su mismo drop con ese nombre y color; nunca a la de otro drop.
+    const fichaGuardada = {}
+    rows.forEach(r => {
+      if (r._productId && !fichaGuardada[claveBase(r)]) {
+        fichaGuardada[claveBase(r)] = `${claveBase(r)}:::${r._productId}`
+      }
+    })
+
     const byNombreColor = {}
     rows.forEach(r => {
       const nombre = r.nombre.trim()
       if (!nombre) return
 
       const colorKey = r.color.trim() || 'Único'
-      // La clave única es nombre + color (insensible a mayúsculas para evitar duplicados)
-      const groupKey = `${nombre.toLowerCase()}:::${colorKey.toLowerCase()}`
+      const base = claveBase(r)
+      const groupKey = r._productId ? `${base}:::${r._productId}` : (fichaGuardada[base] || base)
 
       if (!byNombreColor[groupKey]) {
         // Resolver qué ref usar: priorizar el ref del drop 1 si existe con ese nombre
@@ -1079,7 +1130,7 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
           genero: r.genero,
           imagen: r.imagen,
           imagen2: r.imagen2 || '',
-          disponible: r.disponible,
+          publicado: r.publicado,
           drop: r._drop || 'Drop 1', // forzar valor válido siempre
           marca: r.marca || '',
           _colorMap: {
@@ -1093,8 +1144,8 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
       // Actualizar imagen si viene definida en esta fila
       if (r.imagen) prod.imagen = r.imagen
       if (r.imagen2) prod.imagen2 = r.imagen2
-      // Si alguna fila dice disponible=true, el producto está disponible (true gana)
-      if (r.disponible === true) prod.disponible = true
+      // Una fila apagada apaga la ficha: una talla recién añadida no la enciende.
+      if (r.publicado === false) prod.publicado = false
       // Si alguna fila trae marca, usarla (la última no vacía gana)
       if (r.marca) prod.marca = r.marca
 
@@ -1232,13 +1283,14 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
             lineHeight: 1.6,
           }}>
             Los cambios se aplican únicamente a la colección seleccionada.<br/>
-            Al sincronizar, ambas colecciones se fusionan en el catálogo global.
+            Al sincronizar, todas las colecciones se fusionan en el catálogo global.
           </p>
 
           <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             {[
               { label: 'Drop 1', sub: 'Primera vuelta', drop: 'Drop 1' },
               { label: 'Drop 2', sub: 'Segunda vuelta', drop: 'Drop 2' },
+              { label: 'Drop 3', sub: 'Tercera vuelta', drop: 'Drop 3' },
             ].map(({ label, sub, drop }) => (
               <button
                 key={drop}
@@ -1306,36 +1358,18 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
           <span className="imp-header__title">{selectedDrop}</span>
         </div>
         <div className="imp-header__right">
-          <button className="imp-btn imp-btn--outline" onClick={() => setShowPaste(true)}>
-            ↓ Pegar JSON
-          </button>
-          <button
+          <select
             className="imp-btn imp-btn--outline"
-            title="Descarga un backup completo del catálogo en formato JSON compatible con Pegar JSON"
-            onClick={async () => {
-              try {
-                const data = await adminExportFull()
-                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-                const url = URL.createObjectURL(blob)
-                const a = document.createElement('a')
-                a.href = url
-                const fecha = new Date().toISOString().slice(0, 10)
-                a.download = `anothershop-backup-${fecha}.json`
-                a.click()
-                URL.revokeObjectURL(url)
-              } catch (e) {
-                alert('Error al exportar: ' + e.message)
-              }
-            }}
+            aria-label="Opciones"
+            value=""
+            onChange={e => opciones[e.target.value]?.()}
           >
-            ↓ Backup JSON
-          </button>
-          <button className="imp-btn imp-btn--outline" onClick={() => setShowJson(v => !v)}>
-            {showJson ? 'Ocultar JSON' : 'Ver JSON (Todo)'}
-          </button>
-          <button className="imp-btn imp-btn--outline" onClick={clearAll}>
-            Limpiar este drop
-          </button>
+            <option value="" disabled>Opciones</option>
+            <option value="pegar">Pegar JSON</option>
+            <option value="backup">Backup JSON</option>
+            <option value="ver">{showJson ? 'Ocultar JSON' : 'Ver JSON (Todo)'}</option>
+            <option value="limpiar">Limpiar este drop</option>
+          </select>
           <button
             className="imp-btn imp-btn--primary"
             onClick={handleImport}
@@ -1724,8 +1758,8 @@ export default function AdminImport({ active = true, catalogRevision = 0, usuari
                       <label className="imp-toggle">
                         <input
                           type="checkbox"
-                          checked={row.disponible}
-                          onChange={e => updateRow(row._id, 'disponible', e.target.checked)}
+                          checked={row.publicado}
+                          onChange={e => setPublicado(row, e.target.checked)}
                         />
                         <span className="imp-toggle__track" />
                         <span className="imp-toggle__thumb" />

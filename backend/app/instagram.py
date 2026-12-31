@@ -220,6 +220,8 @@ def _catalog_products() -> list[dict[str, Any]]:
     inventory = repository.load_inventory()
     merged = []
     for p in products:
+        if p.get("publicado") is False:
+            continue
         stock: dict[str, int] = {}
         colors: list[str] = []
         for variant in (inventory.get(str(p["id"])) or {}).get("variantes", []):

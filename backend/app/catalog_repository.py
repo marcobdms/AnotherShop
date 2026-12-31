@@ -72,6 +72,8 @@ productos = Table(
     Column("imagenes", JSONB, nullable=False),
     Column("descripcion", Text, nullable=False),
     Column("disponible", Boolean, nullable=False),
+    # Falso: no sale en la tienda. "disponible" falso sale como Agotado.
+    Column("publicado", Boolean, nullable=False),
     Column("marca", String, nullable=False),
     Column("drop_nombre", String, nullable=False),
     Column("orden", Integer, nullable=False),
@@ -154,6 +156,7 @@ def _row_to_product(row: Any) -> dict[str, Any]:
         "imagenes": list(data["imagenes"] or []),
         "descripcion": data["descripcion"] or "",
         "disponible": bool(data["disponible"]),
+        "publicado": data.get("publicado") is not False,
         "marca": data["marca"] or "",
         "drop": data["drop_nombre"] or "Drop 1",
     }
@@ -185,6 +188,7 @@ def _product_values(
         "imagenes": images,
         "descripcion": str(product.get("descripcion") or ""),
         "disponible": bool(product.get("disponible", True)),
+        "publicado": product.get("publicado") is not False,
         "marca": str(product.get("marca") or ""),
         "drop_nombre": str(product.get("drop") or "Drop 1"),
         "orden": order,
@@ -428,6 +432,7 @@ def export_full() -> dict[str, Any]:
                 "imagen": p["imagen"],
                 "imagenes": imagenes,
                 "disponible": p["disponible"],
+                "publicado": p["publicado"],
                 "marca": p["marca"],
                 "drop": p["drop"],
                 "variantes": variantes,
@@ -511,7 +516,7 @@ def delete_product(product_id: str) -> bool:
             result = connection.execute(
                 update(productos)
                 .where(productos.c.id == product_id)
-                .values(disponible=False, actualizado_en=datetime.now().astimezone())
+                .values(disponible=False, publicado=False, actualizado_en=datetime.now().astimezone())
             )
             return bool(result.rowcount)
         result = connection.execute(
@@ -767,7 +772,7 @@ def publish_products(
                 connection.execute(
                     update(productos)
                     .where(productos.c.id.in_(sold_ids))
-                    .values(disponible=False, actualizado_en=datetime.now().astimezone())
+                    .values(disponible=False, publicado=False, actualizado_en=datetime.now().astimezone())
                 )
             delete_ids = removed_ids - sold_ids
             if delete_ids:
@@ -797,6 +802,8 @@ def _pick_existing_product(
         product_id
         for product_id, product in available.items()
         if str(product.get("ref") or "") == ref
+        # Sin id solo se reaprovecha una ficha del mismo drop.
+        and (not incoming.get("drop") or product.get("drop") == incoming["drop"])
     ]
     if not candidates:
         return None
@@ -882,6 +889,8 @@ def sync_all(
                 merged = {
                     **old,
                     **incoming,
+                    # Una pagina antigua no manda "publicado": se conserva.
+                    "publicado": old["publicado"] if incoming.get("publicado") is None else incoming["publicado"],
                     "meta_id": old.get("meta_id", ""),
                     "categoria": old.get("categoria", "sin_categoria"),
                     "descripcion": old.get("descripcion", ""),
@@ -933,7 +942,7 @@ def sync_all(
                 connection.execute(
                     update(productos)
                     .where(productos.c.id.in_(sold_ids))
-                    .values(disponible=False, actualizado_en=datetime.now().astimezone())
+                    .values(disponible=False, publicado=False, actualizado_en=datetime.now().astimezone())
                 )
             delete_ids = removed_ids - sold_ids
             if delete_ids:

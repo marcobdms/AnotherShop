@@ -101,6 +101,11 @@ def _mark_trending(productos: list) -> list:
     return productos
 
 
+def _visibles(productos: list) -> list:
+    """Las prendas apagadas en Importar ("Activo") no salen en la tienda."""
+    return [p for p in productos if p.get("publicado") is not False]
+
+
 def _expand_products(productos: list, inventory: dict) -> list:
     """Expande productos con variantes de color en entradas separadas."""
     result = []
@@ -192,7 +197,7 @@ _PRIVATE_PRODUCT_FIELDS = {"precio_coste", "meta_id"}
 
 def _public_catalog(catalog: dict, inventory: dict) -> dict:
     """Solo lo que la tienda necesita: sin coste, sin datos de cobro y sin historial."""
-    productos = _expand_products(_mark_trending(catalog["productos"]), inventory)
+    productos = _expand_products(_mark_trending(_visibles(catalog["productos"])), inventory)
     return {
         "meta": MetaTienda(**catalog["meta"]).model_dump(),
         "filtros": catalog["filtros"],
@@ -208,7 +213,7 @@ def _public_catalog(catalog: dict, inventory: dict) -> dict:
     summary="Lista de productos — solo campos necesarios para las tarjetas",
 )
 def get_products():
-    productos = _mark_trending(load_catalog()["productos"])
+    productos = _mark_trending(_visibles(load_catalog()["productos"]))
     inventory = load_inventory()
     expanded = _expand_products(productos, inventory)
     expanded.sort(key=lambda p: not p.get("disponible", False))
@@ -221,7 +226,7 @@ def get_products():
     summary="Detalle de un producto por ID",
 )
 def get_product(product_id: str):
-    productos = _mark_trending(load_catalog()["productos"])
+    productos = _mark_trending(_visibles(load_catalog()["productos"]))
     inventory = load_inventory()
     for p in productos:
         if p["id"] == product_id:
